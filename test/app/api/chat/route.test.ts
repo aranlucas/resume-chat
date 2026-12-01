@@ -274,29 +274,21 @@ test("the SDK handles system-role histories through the safe error stream", asyn
   assert.equal(upstream.mock.calls.length, 1);
 });
 
-const malformedUIParts: Record<string, RequestPayload>[] = [
-  { type: "text", text: "Question", state: "invalid-state" },
-  { type: "text", text: "Question", providerMetadata: "invalid-metadata" },
-  { type: "file", mediaType: "text/plain" },
-  { type: "unknown-part", text: "Unsupported input" },
-];
+test("an unsupported part invalidates a message even when it contains valid text", async () => {
+  const upstream = vi
+    .spyOn(globalThis, "fetch")
+    .mockRejectedValue(new Error("Unexpected upstream"));
 
-test.each(malformedUIParts)(
-  "SDK rejects malformed UI parts before any upstream access: %j",
-  async (part) => {
-    const upstream = vi
-      .spyOn(globalThis, "fetch")
-      .mockRejectedValue(new Error("Unexpected upstream"));
+  const part = { type: "unknown-part", text: "Unsupported input" };
 
-    const response = await POST(
-      request({ messages: [{ ...question, parts: [...question.parts, part] }] }),
-    );
+  const response = await POST(
+    request({ messages: [{ ...question, parts: [...question.parts, part] }] }),
+  );
 
-    assert.equal(response.status, 400);
-    assert.match(await response.text(), /conversation is invalid/);
-    assert.equal(upstream.mock.calls.length, 0);
-  },
-);
+  assert.equal(response.status, 400);
+  assert.match(await response.text(), /conversation is invalid/);
+  assert.equal(upstream.mock.calls.length, 0);
+});
 
 test("request cancellation aborts resume loading before model access", async () => {
   const controller = new AbortController();

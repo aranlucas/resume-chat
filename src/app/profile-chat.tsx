@@ -419,7 +419,7 @@ function Message({ message, isFirst, isStreaming }: MessageProps) {
     return (
       <h2
         className={cn(
-          "text-xl leading-snug font-semibold tracking-micro text-cobalt sm:text-2xl",
+          "text-xl leading-snug font-semibold tracking-micro wrap-anywhere text-cobalt sm:text-2xl",
           !isFirst && "mbs-10 border-bs pbs-10",
         )}
       >

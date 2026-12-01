@@ -39,9 +39,18 @@ test("question, follow-up and reset preserve the conversation boundary", async (
     await route.fulfill({ headers, body: answer(`Synthetic answer ${turns}.`) });
   });
   await app.open("/");
-  await screen.getByRole("textbox", "Your question").fill("What did Lucas build?");
+  const question = `Which skills fit this role? https://example.org/jobs/${"engineering".repeat(30)}`;
+  await screen.getByRole("textbox", "Your question").fill(question);
   await screen.getByRole("button", "Ask", { exact: true }).tap();
   await expect(screen.getByText("Synthetic answer 1.", { exact: true })).toBeVisible();
+  await expect(screen.getByRole("heading", question)).toBeVisible();
+  expect(
+    await browser.evaluate(() => {
+      const heading = document.querySelector('[role="log"] h2');
+
+      return heading !== null && heading.scrollWidth <= heading.clientWidth;
+    }),
+  ).toBe(true);
   await screen.getByRole("textbox", "Your question").fill("Tell me more.");
   await screen.getByRole("button", "Ask", { exact: true }).tap();
   await expect(screen.getByText("Synthetic answer 2.", { exact: true })).toBeVisible();

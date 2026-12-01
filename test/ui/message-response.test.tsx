@@ -8,5 +8,4 @@ test("response applies changed text direction when the answer text stays the sam
   rerender(<MessageResponse dir="rtl">Same answer</MessageResponse>);
 
   expect(screen.getByText("Same answer").closest("[dir]")?.getAttribute("dir")).toBe("rtl");
-  expect(screen.getByText("Same answer")).toBeDefined();
 });

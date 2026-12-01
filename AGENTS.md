@@ -31,6 +31,7 @@ Before hand-writing general-purpose code, use a well-maintained library: activel
 
 - Before adding a test, identify the specific behavior, a credible mistake it should catch, and an independently justified expected result.
 - Prefer small, fast, reliable tests whose failures identify the broken behavior. Use integration/E2E tests for interactions isolated tests cannot establish.
+- Keep overlapping checks only when they exercise distinct behavior or give better failure feedback.
 - Do not reproduce implementation logic in assertions or mocks.
 - Protect contracts, not incidental internal structure.
 - Distinguish temporary development scaffolding from checks worth maintaining.

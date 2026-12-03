@@ -44,6 +44,9 @@ jobs:
           cat /tmp/pre-fix.log
           grep -q '2 failed' /tmp/pre-fix.log
       - parallel:
+          - name: Install Chromium for deterministic browser journeys
+            run: pnpm exec e2e-web install chromium --with-deps
+
           - name: Lint
             run: pnpm format:check && pnpm lint
 
@@ -56,8 +59,6 @@ jobs:
           - name: Build with synthetic resume
             run: pnpm build:test
 
-      - name: Install Chromium for deterministic browser journeys
-        run: pnpm exec e2e-web install chromium --with-deps
       - name: Test chat and resume journeys on the fixture build
         run: pnpm exec e2e run --reporter list,junit
         env:

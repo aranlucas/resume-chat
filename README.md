@@ -82,6 +82,8 @@ pnpm lint
 pnpm typecheck
 pnpm test
 pnpm build:test
+pnpm exec e2e-web install chromium --with-deps
+E2E_TELEMETRY_DISABLED=1 pnpm exec e2e run --reporter list,junit
 ```
 
 `pnpm test` exercises profile projection, request validation, and resume and
@@ -89,6 +91,8 @@ provider failures with a mocked model and synthetic resume data.
 `pnpm build:test` (also used by CI) prerenders against a loopback fixture server
 with the model key cleared. Its build output contains a fictional profile and
 is only for verification; use `pnpm build` for a production build.
+The browser journeys use the fixture build. On Linux, `--with-deps` also
+installs the Chromium system libraries.
 
 ## Chat API and operating limits
 

@@ -44,6 +44,14 @@ jobs:
           cat /tmp/pre-fix.log
           grep -q '2 failed' /tmp/pre-fix.log
       - parallel:
+          - name: Install Chromium for deterministic browser journeys
+            # Use the Playwright version that e2e-web runs for its headless journeys.
+            run: |
+              playwright_package=$(node -p 'require.resolve("playwright-core/package.json", { paths: [require.resolve("@e2e-dev/web")] })')
+              node "$(dirname "$playwright_package")/cli.js" install chromium --with-deps --only-shell
+            env:
+              PLAYWRIGHT_SKIP_BROWSER_GC: "1"
+
           - name: Lint
             run: pnpm format:check && pnpm lint
 
@@ -56,8 +64,6 @@ jobs:
           - name: Build with synthetic resume
             run: pnpm build:test
 
-      - name: Install Chromium for deterministic browser journeys
-        run: pnpm exec e2e-web install chromium --with-deps
       - name: Test chat and resume journeys on the fixture build
         run: pnpm exec e2e run --reporter list,junit
         env:

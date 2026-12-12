@@ -20,12 +20,16 @@ type WireEvent = {
 };
 
 // Fixed AI SDK UI-message wire events, as /api/chat streams them.
+const encodeEvents = (events: WireEvent[]) =>
+  events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join("");
+
+const headers = { "content-type": "text/event-stream", "x-vercel-ai-ui-message-stream": "v1" };
+
 function stream(events: WireEvent[]) {
   return new Response(
-    [{ type: "start", messageId: crypto.randomUUID() }, ...events]
-      .map((event) => `data: ${JSON.stringify(event)}\n\n`)
-      .join("") + "data: [DONE]\n\n",
-    { headers: { "content-type": "text/event-stream", "x-vercel-ai-ui-message-stream": "v1" } },
+    encodeEvents([{ type: "start", messageId: crypto.randomUUID() }, ...events]) +
+      "data: [DONE]\n\n",
+    { headers },
   );
 }
 
@@ -118,4 +122,42 @@ test("an answer stopped at the length limit says it may be cut off", async () =>
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByText(/length limit/)).toBeNull();
   });
+});
+
+test("stopping allows an immediate follow-up without late text from the first answer", async () => {
+  // Keep delivering bytes after abort to simulate a response already in flight.
+  const first = new TransformStream<Uint8Array, Uint8Array>();
+  const writer = first.writable.getWriter();
+
+  const write = (events: WireEvent[]) =>
+    writer.write(new TextEncoder().encode(encodeEvents(events)));
+
+  const upstream = vi
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(new Response(first.readable, { headers }))
+    .mockResolvedValueOnce(answer("Second answer."));
+
+  render(<ProfileChat profile={profile} />);
+  ask("First question?");
+  await write([
+    { type: "start", messageId: "first" },
+    { type: "text-start", id: "text" },
+    { type: "text-delta", id: "text", delta: "Partial answer." },
+  ]);
+  expect(await screen.findByText("Partial answer.")).toBeDefined();
+
+  fireEvent.click(screen.getByRole("button", { name: "Stop" }));
+  expect(upstream.mock.calls[0][1]?.signal?.aborted).toBe(true);
+  ask("Second question?");
+  await write([
+    { type: "text-delta", id: "text", delta: " Late text." },
+    { type: "text-end", id: "text" },
+    { type: "finish", finishReason: "stop" },
+  ]);
+  await writer.close();
+
+  expect(await screen.findByText("Second answer.")).toBeDefined();
+  expect(screen.getByText("Partial answer.")).toBeDefined();
+  expect(screen.queryByText(/Late text/)).toBeNull();
+  expect(sentRoles(upstream.mock.calls[1])).toEqual(["user", "assistant", "user"]);
 });

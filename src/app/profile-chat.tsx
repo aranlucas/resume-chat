@@ -20,8 +20,9 @@ const loadMessageResponse = () =>
 const MessageResponse = dynamic(loadMessageResponse);
 
 // A finish reason of "length" means the provider stopped at the route's output-token cap.
-const createChat = (onCutOff: (messageId: string) => void) =>
+const createChat = (onCutOff: (messageId: string) => void, messages: UIMessage[] = []) =>
   new Chat({
+    messages,
     transport: new DefaultChatTransport({ api: "/api/chat" }),
     onFinish: ({ message, finishReason, isAbort, isError }) => {
       if (finishReason === "length" && !isAbort && !isError) {
@@ -68,7 +69,6 @@ export function ProfileChat({ profile }: ProfileChatProps) {
   // The id of the latest answer that ended at the output-token limit.
   const [cutOffId, setCutOffId] = useState<string>();
 
-  // A new Chat per conversation, so a stopped answer can't stream into the next one.
   const [chat, setChat] = useState(() => createChat(setCutOffId));
 
   const { messages, status, error, sendMessage, stop, regenerate } = useChat({
@@ -81,6 +81,13 @@ export function ProfileChat({ profile }: ProfileChatProps) {
 
   const isLoading = status === "submitted" || status === "streaming";
   const hasMessages = messages.length > 0;
+
+  // Abort can take time to settle. Leave any late chunks on the old Chat.
+  const replaceChat = (history: UIMessage[]) => {
+    stop().catch(console.error.bind(console, "Failed to stop the response"));
+    setChat(createChat(setCutOffId, history));
+    inputRef.current?.focus();
+  };
 
   const ask = (text: string) => {
     if (!text.trim() || isLoading) {
@@ -114,11 +121,7 @@ export function ProfileChat({ profile }: ProfileChatProps) {
             {hasMessages && (
               <button
                 type="button"
-                onClick={() => {
-                  stop().catch(console.error.bind(console, "Failed to stop the response"));
-                  setChat(createChat(setCutOffId));
-                  inputRef.current?.focus();
-                }}
+                onClick={() => replaceChat([])}
                 className="rounded-md px-3 py-2 text-sm text-slate hover:text-ink"
               >
                 New conversation
@@ -181,7 +184,7 @@ export function ProfileChat({ profile }: ProfileChatProps) {
             {isLoading ? (
               <button
                 type="button"
-                onClick={() => void stop()}
+                onClick={() => replaceChat(structuredClone(messages))}
                 className="h-10 shrink-0 rounded-md border px-4 text-sm font-semibold text-ink hover:bg-cobalt-wash"
               >
                 Stop

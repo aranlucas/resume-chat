@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { z } from "zod";
 import { ProfileChat } from "@/app/profile-chat";
@@ -160,4 +160,44 @@ test("stopping allows an immediate follow-up without late text from the first an
   expect(screen.getByText("Partial answer.")).toBeDefined();
   expect(screen.queryByText(/Late text/)).toBeNull();
   expect(sentRoles(upstream.mock.calls[1])).toEqual(["user", "assistant", "user"]);
+});
+
+test("stopping before the first token lets a retry keep the question and ignore the late answer", async () => {
+  const original = Promise.withResolvers<Response>();
+  const retry = Promise.withResolvers<Response>();
+
+  const upstream = vi
+    .spyOn(globalThis, "fetch")
+    .mockReturnValueOnce(original.promise)
+    .mockReturnValueOnce(retry.promise)
+    .mockRejectedValue(new Error("Unexpected chat request"));
+
+  render(<ProfileChat profile={profile} />);
+  ask("Which tools?");
+
+  fireEvent.click(await screen.findByRole("button", { name: "Stop" }));
+  expect(upstream.mock.calls[0][1]?.signal?.aborted).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+  await waitFor(() => expect(upstream).toHaveBeenCalledTimes(2));
+  expect(sentRoles(upstream.mock.calls[1])).toEqual(["user"]);
+  expect(screen.getByRole("button", { name: "Stop" })).toBeDefined();
+  expect(screen.queryByRole("alert")).toBeNull();
+
+  retry.resolve(answer("Retry answer."));
+  expect(await screen.findByText("Retry answer.")).toBeDefined();
+  expect(await screen.findByRole("button", { name: "Ask" })).toBeDefined();
+
+  // The original transport ignores abort and finishes after the retry.
+  await act(() => {
+    original.resolve(answer("Late answer."));
+
+    return original.promise;
+  });
+
+  expect(screen.getAllByText("Which tools?")).toHaveLength(1);
+  expect(screen.getByText("Retry answer.")).toBeDefined();
+  expect(screen.queryByText("Late answer.")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
+  expect(screen.queryByRole("alert")).toBeNull();
 });

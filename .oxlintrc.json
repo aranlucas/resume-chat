@@ -49,7 +49,11 @@
   },
   "overrides": [
     {
-      "files": ["src/app/profile-chat.tsx", "src/components/conversation.tsx"],
+      "files": [
+        "src/app/api/chat/handler.ts",
+        "src/app/profile-chat.tsx",
+        "src/components/conversation.tsx"
+      ],
       "rules": {
         "eslint/no-console": [
           "error",

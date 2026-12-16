@@ -6,6 +6,7 @@ import {
   ConversationScrollButton,
 } from "@/components/conversation";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { CHAT_LIMITS, CONVERSATION_FULL } from "@/lib/chat-limits";
 import type { Profile } from "@/lib/profile";
 import { cn } from "@/lib/utils";
 import { Chat, useChat } from "@ai-sdk/react";
@@ -81,6 +82,8 @@ export function ProfileChat({ profile }: ProfileChatProps) {
 
   const isLoading = status === "submitted" || status === "streaming";
   const hasMessages = messages.length > 0;
+  // The route refuses longer histories, so a full conversation takes no new questions.
+  const isFull = messages.length >= CHAT_LIMITS.messages;
 
   // Abort can take time to settle. Leave any late chunks on the old Chat.
   const replaceChat = (history: UIMessage[]) => {
@@ -90,7 +93,7 @@ export function ProfileChat({ profile }: ProfileChatProps) {
   };
 
   const ask = (text: string) => {
-    if (!text.trim() || isLoading) {
+    if (!text.trim() || isLoading || isFull) {
       return;
     }
 
@@ -171,6 +174,7 @@ export function ProfileChat({ profile }: ProfileChatProps) {
               rows={1}
               placeholder="Ask about experience, projects, or skills"
               className="field-sizing-content max-h-40 min-h-10 flex-1 resize-none bg-transparent px-3 py-2 text-base outline-none placeholder:text-slate"
+              maxLength={CHAT_LIMITS.questionChars}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => {
@@ -192,7 +196,7 @@ export function ProfileChat({ profile }: ProfileChatProps) {
             ) : (
               <button
                 type="submit"
-                disabled={!input.trim()}
+                disabled={!input.trim() || isFull}
                 className="h-10 shrink-0 rounded-md bg-cobalt px-5 text-sm font-semibold text-sheet transition-opacity disabled:opacity-40"
               >
                 Ask
@@ -384,6 +388,12 @@ function Transcript({ messages, status, error, cutOffId, onRetry }: TranscriptPr
       )}
 
       {isUnanswered && <Recovery onRetry={onRetry}>No answer came through.</Recovery>}
+
+      {status === "ready" && messages.length >= CHAT_LIMITS.messages && (
+        <p className="mbs-4 text-sm text-slate" role="status">
+          {CONVERSATION_FULL}
+        </p>
+      )}
 
       {status === "ready" && isAnswered && last.id === cutOffId && (
         <p className="mbs-4 text-sm text-slate" role="status">

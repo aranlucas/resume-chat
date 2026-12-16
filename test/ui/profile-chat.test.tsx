@@ -201,3 +201,40 @@ test("stopping before the first token lets a retry keep the question and ignore 
   expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
   expect(screen.queryByRole("alert")).toBeNull();
 });
+
+// The route accepts 24 messages and 1,000-character questions.
+test("a full conversation takes no new questions and points to a new conversation", async () => {
+  let turn = 0;
+
+  const upstream = vi.spyOn(globalThis, "fetch").mockImplementation(() => {
+    turn += 1;
+
+    return Promise.resolve(answer(`Answer ${turn}.`));
+  });
+
+  render(<ProfileChat profile={profile} />);
+  expect(screen.getByRole("textbox", { name: "Your question" })).toHaveProperty("maxLength", 1000);
+
+  for (let question = 1; question <= 12; question += 1) {
+    ask(`Question ${question}?`);
+    // oxlint-disable-next-line eslint/no-await-in-loop -- Each question waits for the previous answer.
+    expect(await screen.findByText(`Answer ${question}.`)).toBeDefined();
+    // oxlint-disable-next-line eslint/no-await-in-loop -- Asking again needs the finished state.
+    expect(await screen.findByRole("button", { name: "Ask" })).toBeDefined();
+  }
+
+  expect(screen.getByRole("status").textContent).toMatch(/conversation is full/);
+  const textbox = screen.getByRole("textbox", { name: "Your question" });
+  fireEvent.change(textbox, { target: { value: "A thirteenth question?" } });
+  expect(screen.getByRole("button", { name: "Ask" })).toHaveProperty("disabled", true);
+  // Enter submits without the button.
+  fireEvent.keyDown(textbox, { key: "Enter" });
+  expect(screen.queryByRole("heading", { name: "A thirteenth question?" })).toBeNull();
+  expect(textbox).toHaveProperty("value", "A thirteenth question?");
+
+  fireEvent.click(screen.getByRole("button", { name: "New conversation" }));
+  ask("A fresh question?");
+
+  expect(await screen.findByText("Answer 13.")).toBeDefined();
+  expect(sentRoles(upstream.mock.calls[12])).toEqual(["user"]);
+});

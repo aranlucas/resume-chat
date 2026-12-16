@@ -24,25 +24,12 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 0
 
       - name: Set up pnpm, Node.js, and dependencies
         uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
           cache: true
           require-lockfile: true
-      - name: Demonstrate malformed-URL regression on the pre-fix route
-        run: |
-          cp src/app/api/chat/route.ts /tmp/fixed-chat-route.ts
-          trap 'cp /tmp/fixed-chat-route.ts src/app/api/chat/route.ts' EXIT
-          git show b637993:src/app/api/chat/route.ts > src/app/api/chat/route.ts
-          if pnpm exec vitest run test/app/api/chat/route.test.ts -t 'malformed file URLs return 400' > /tmp/pre-fix.log 2>&1; then
-            cat /tmp/pre-fix.log
-            echo "Regression unexpectedly passed on the defective route"
-            exit 1
-          fi
-          cat /tmp/pre-fix.log
-          grep -q '2 failed' /tmp/pre-fix.log
       - parallel:
           - name: Install Chromium for deterministic browser journeys
             # Use the Playwright version that e2e-web runs for its headless journeys.

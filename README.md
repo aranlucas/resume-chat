@@ -49,7 +49,10 @@ The existing project is `aranlucas-projects/resume-chat`, served at
 
 1. Link this checkout: `vercel link --project resume-chat --scope aranlucas-projects`.
 2. Set `FREELLM_API_KEY` as a server-only secret for Production, Preview,
-   and Development in the project's environment settings.
+   and Development in the project's environment settings. BotID also needs
+   the project's "Secure backend access with OIDC federation" setting, which is
+   on by default; without it, function logs show `Bot check failed` and the
+   chat answers unchecked.
 3. Deploy with `vercel deploy --prod`. Environment changes require a new
    deployment to take effect.
 4. Ask a question on the live site and confirm a complete answer streams.
@@ -97,21 +100,38 @@ installs the Chromium system libraries.
 ## Chat API and operating limits
 
 `POST /api/chat` accepts a JSON body with an AI SDK UI-message `messages` array
-and returns the SDK's UI-message event stream. Validated history is converted
-directly for the model, including assistant reasoning. Malformed JSON or invalid
-message structures return 400 before upstream access. Resume-loading failures
-return 503; provider failures produce a generic, retryable error in the stream.
+and returns the SDK's UI-message event stream. User messages carry question text
+only; assistant messages carry the step, reasoning and text parts the route
+streamed. Validated history is converted directly for the model, including
+assistant reasoning; message and provider metadata are dropped. Malformed JSON,
+other roles or part types, and histories over these caps return 400 before
+upstream access:
+
+| Limit                                 | Value                         |
+| ------------------------------------- | ----------------------------- |
+| Messages per conversation             | 24 (12 questions and answers) |
+| Question text                         | 1,000 characters              |
+| Answer text and reasoning, per answer | 16,000 characters             |
+| Parts per answer                      | 16                            |
+
+The chat stops taking questions at 24 messages and points to a new conversation.
+On Vercel deployments, [BotID](https://vercel.com/docs/botid) Basic checks each
+request, and one it flags as a bot gets 403 before the resume or model is
+reached. A failed check is logged and the question is answered anyway. Local and
+CI builds skip BotID. Resume-loading failures return 503; provider failures
+produce a generic, retryable error in the stream.
 
 Resume loading has a 10-second deadline and answers are capped at 2,048 tokens.
 The chat labels an answer that stops at that cap as possibly cut off, and offers
 a retry when a response finishes without any answer text.
-The route declares a 60-second platform duration budget. These limits do not
-provide deployment-level rate limiting. Model availability, provider rate limits,
-and resume-service availability can affect responses.
+The route declares a 60-second platform duration budget. None of these limits is
+a per-visitor rate limit: a person in a browser can still send capped requests
+as often as they like. Model availability, provider rate limits, and
+resume-service availability can affect responses.
 
 ## Deterministic browser regressions
 
-CI runs tester-army `e2e@0.23.0` with `@e2e-dev/web@0.15.5` against the
+CI runs tester-army `e2e@0.26.1` with `@e2e-dev/web@0.17.2` against the
 synthetic production build (Node ^22.22.3 or >=24.8). It verifies chat
 follow-ups, conversation reset, error and empty-answer retry without duplicate
 questions, and source-resume navigation. Browser-level API fixtures avoid live

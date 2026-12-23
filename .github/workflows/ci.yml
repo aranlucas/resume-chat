@@ -29,6 +29,7 @@ jobs:
         uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
           cache: true
+          save-cache: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
           require-lockfile: true
       - parallel:
           - name: Install Chromium for deterministic browser journeys

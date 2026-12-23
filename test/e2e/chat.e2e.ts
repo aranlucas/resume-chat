@@ -135,3 +135,28 @@ test("the source resume can be read and returns to the chat", async ({ app, scre
   await expect(browser).toHaveURL("/");
   await expect(screen.getByRole("textbox", "Your question")).toBeVisible();
 });
+
+test("a link in an answer opens in a new tab and leaves the conversation in place", async ({
+  app,
+  browser,
+  screen,
+}) => {
+  await browser.route("**/api/chat", async (route) => {
+    await route.fulfill({
+      headers,
+      body: answer("Find him on [GitHub](https://github.com/example)."),
+    });
+  });
+  await app.open("/");
+  await screen.getByRole("textbox", "Your question").fill("Where can I find his code?");
+  await screen.getByRole("button", "Ask", { exact: true }).tap();
+  await expect(screen.getByRole("link", "GitHub")).toBeVisible();
+  expect(
+    await browser.evaluate(() => {
+      const link = document.querySelector('[role="log"] a[href="https://github.com/example"]');
+
+      return [link?.getAttribute("target") ?? "", link?.getAttribute("rel") ?? ""].join(" ");
+    }),
+  ).toBe("_blank noopener noreferrer");
+  await expect(screen.getByText("Where can I find his code?", { exact: true })).toBeVisible();
+});

@@ -13,6 +13,8 @@
     "start": "next start",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:e2e": "E2E_TELEMETRY_DISABLED=1 e2e run --reporter list",
+    "ci:local": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build:test && pnpm test:e2e",
     "typecheck": "tsc --noEmit",
     "lint:fix": "oxlint --fix",
     "prepare": "husky"

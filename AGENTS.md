@@ -8,6 +8,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+## Verify locally
+
+Run `pnpm ci:local` (about 10 seconds on macOS or Linux, no secrets). It chains `format:check`, `lint`, `typecheck`, `test`, `build:test` and `test:e2e` and stops at the first failure. Install Chromium once with `pnpm exec e2e-web install chromium --with-deps`. It does not cover the Vercel build, BotID, the live model, the live resume service or the CI-only evidence upload.
+
 ## Scripts: native first
 
 Before adding a script file (`scripts/`, `bin/`, `tools/`, root `*.sh|*.py|*.mjs`) or a package script that runs one, take the first rung that works:

@@ -8,12 +8,12 @@ row when done.
 
 ## Execution order & status
 
-| Plan | Title | Priority | Effort | Depends on | Status |
-|------|-------|----------|--------|------------|--------|
-| [001](001-recover-unanswered-and-cut-off-answers.md) | Answers that end without text offer a retry; cut-off answers say so | P1 | S–M | — | DONE (shipped in this PR) |
-| [002](002-chat-answer-links-keep-the-conversation.md) | Links in chat answers open in a new tab instead of discarding the conversation | P2 | S | — | TODO |
-| [003](003-retire-one-off-ci-regression-replay.md) | Remove the one-off pre-fix regression replay from CI | P3 | S | — | TODO |
-| [004](004-spike-inspectable-answer-evidence.md) | Design spike: answers link to the resume section they rely on | P2 (direction) | M | 002 | TODO |
+| Plan                                                  | Title                                                                          | Priority       | Effort | Depends on | Status                    |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------ | -------------- | ------ | ---------- | ------------------------- |
+| [001](001-recover-unanswered-and-cut-off-answers.md)  | Answers that end without text offer a retry; cut-off answers say so            | P1             | S–M    | —          | DONE (shipped in this PR) |
+| [002](002-chat-answer-links-keep-the-conversation.md) | Links in chat answers open in a new tab instead of discarding the conversation | P2             | S      | —          | DONE                      |
+| [003](003-retire-one-off-ci-regression-replay.md)     | Remove the one-off pre-fix regression replay from CI                           | P3             | S      | —          | DONE                      |
+| [004](004-spike-inspectable-answer-evidence.md)       | Design spike: answers link to the resume section they rely on                  | P2 (direction) | M      | 002        | TODO                      |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (reason) | REJECTED (rationale)
 
@@ -21,7 +21,7 @@ Status values: TODO | IN PROGRESS | DONE | BLOCKED (reason) | REJECTED (rational
 
 It was the highest-leverage plan that is a real, user-facing correctness fix
 the repo can fully verify itself. On the core journey (ask → answer), a
-response that *finishes without text* — an empty provider reply, reasoning that
+response that _finishes without text_ — an empty provider reply, reasoning that
 consumes the 2,048-token cap, or Stop before the first word — left the visitor
 with their question, no answer, no error and no retry, because retry UI was
 only rendered for `error` (`src/app/profile-chat.tsx` `Transcript`) and empty

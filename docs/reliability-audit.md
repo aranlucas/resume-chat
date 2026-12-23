@@ -67,8 +67,8 @@ Keep existing route/projection/render tests and production fixture build.
 F1 fixed by performing SDK conversion inside the invalid-input boundary before
 any resume/provider access. No new validation policy or public API was added.
 Two Vitest cases require generic 400 and zero fetch calls for malformed file and
-reasoning-file URLs. CI temporarily restores only the baseline route and requires
-both new cases to fail, then restores the fix before the complete existing suite.
+reasoning-file URLs. PR #73 demonstrated once, in CI, that both cases fail on the
+baseline route. That step was retired afterwards; the Vitest cases remain.
 
 Browser journeys use the supported `browser.route` API for deterministic HTTP/SSE
 fixtures on the production fixture build. They establish UI state, transport

@@ -6,7 +6,6 @@ import {
   createUIMessageStreamResponse,
   streamText,
   toUIMessageStream,
-  validateUIMessages,
   type ModelMessage,
 } from "ai";
 
@@ -50,9 +49,8 @@ export function createChatHandler({ isBot }: ChatHandlerOptions) {
         return new Response(request.error.issues[0]?.message ?? INVALID, { status: 400 });
       }
 
-      messages = await convertToModelMessages(
-        await validateUIMessages({ messages: request.data.messages }),
-      );
+      // ChatRequest already validates the supported UI parts and strips client metadata.
+      messages = await convertToModelMessages(request.data.messages);
     } catch {
       return new Response(INVALID, { status: 400 });
     }

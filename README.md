@@ -80,13 +80,21 @@ public and the operation only marks cached data stale.
 ## Verify
 
 ```bash
+pnpm ci:local
+```
+
+`pnpm ci:local` runs the commands below in order and stops at the first failure.
+It needs Chromium installed once (the `e2e-web install` line). It does not run
+the Vercel build, BotID, the live model or the live resume service.
+
+```bash
 pnpm format:check
 pnpm lint
 pnpm typecheck
 pnpm test
 pnpm build:test
 pnpm exec e2e-web install chromium --with-deps
-E2E_TELEMETRY_DISABLED=1 pnpm exec e2e run --reporter list,junit
+pnpm test:e2e
 ```
 
 `pnpm test` exercises profile projection, request validation, and resume and
@@ -138,5 +146,5 @@ questions, and source-resume navigation. Browser-level API fixtures avoid live
 model calls; the existing route suite separately verifies the real SDK/provider
 adapter.
 No agent steps or model credentials are used. Failure reports, app logs and
-browser traces are uploaded as `e2e-evidence`. Tests and builds for this audit
-run only in CI. See [the audit](docs/reliability-audit.md) for scope and evidence.
+browser traces are uploaded as `e2e-evidence`. The audit's tests and builds
+first ran in CI; they also run locally with `pnpm ci:local`. See [the audit](docs/reliability-audit.md) for scope and evidence.

@@ -143,6 +143,12 @@ test("malformed requests return 400 before fetching the resume or calling the mo
         },
       ],
     },
+    {
+      messages: [
+        { id: "answer", role: "assistant", parts: [{ type: "text", text: "Hi", state: "bad" }] },
+        question,
+      ],
+    },
     { messages: [{ id: "answer", role: "assistant", parts: [{ type: "source-url", url: "x" }] }] },
   ];
 

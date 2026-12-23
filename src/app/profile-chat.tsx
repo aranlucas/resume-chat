@@ -143,7 +143,9 @@ export function ProfileChat({ profile }: ProfileChatProps) {
                 status={status}
                 error={error}
                 cutOffId={cutOffId}
-                onRetry={() => void regenerate()}
+                onRetry={() => {
+                  regenerate().catch(console.error.bind(console, "Failed to retry the response"));
+                }}
               />
             </ConversationContent>
             <ConversationScrollButton />

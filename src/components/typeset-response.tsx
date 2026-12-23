@@ -29,6 +29,31 @@ function plainElement<Tag extends ProseTag>(tag: Tag) {
     createElement(tag, props);
 }
 
+// Streamdown stands in this href for a link whose URL is still streaming.
+const INCOMPLETE_LINK = "streamdown:incomplete-link";
+
+// Conversations live only in memory, so answer links open in a new tab.
+function AnswerLink({
+  node: _node,
+  className: _className,
+  href,
+  children,
+  ...props
+}: PlainElementProps<"a">) {
+  if (!href || href === INCOMPLETE_LINK) {
+    return <span>{children}</span>;
+  }
+
+  // In-document anchors stay in this tab.
+  const target = href.startsWith("#") ? {} : { target: "_blank", rel: "noopener noreferrer" };
+
+  return (
+    <a {...props} href={href} {...target}>
+      {children}
+    </a>
+  );
+}
+
 // Stable across streaming renders. Only simple prose loses Streamdown's utilities;
 // its code/mermaid and table widgets keep their default renderers, outside typeset.
 const typesetComponents: Components = {
@@ -38,7 +63,7 @@ const typesetComponents: Components = {
   li: plainElement("li"),
   strong: plainElement("strong"),
   em: plainElement("em"),
-  a: plainElement("a"),
+  a: AnswerLink,
   inlineCode: plainElement("code"),
   blockquote: plainElement("blockquote"),
   hr: plainElement("hr"),

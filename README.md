@@ -14,9 +14,9 @@ resume. See [product constraints](PRODUCT.md) and the [proposed roadmap](ROADMAP
 
 ## Setup
 
-1. Sign in at [FreeLLMAPI on Railway](https://freellmapi-production-1175.up.railway.app/keys)
-   and copy the unified API key. The chat uses model `auto`, letting FreeLLMAPI
-   handle model selection and fallback routing.
+1. Sign in at [ZeroRouter](https://zerorouter.fly.dev) and create an app key for
+   this project (it starts with `sk-cp-`). The chat uses model `auto`, letting
+   ZeroRouter handle model selection and fallback routing.
 2. Copy the env template and fill it in:
 
 ```bash
@@ -37,10 +37,10 @@ certificate.
 
 ## Configuration
 
-| Variable          | Required | Default                                    | Description                              |
-| ----------------- | -------- | ------------------------------------------ | ---------------------------------------- |
-| `FREELLM_API_KEY` | Yes      | —                                          | FreeLLMAPI unified API key               |
-| `RESUME_API_URL`  | No       | `https://resume-api.aranlucas.workers.dev` | Resume API base URL, e.g. a local server |
+| Variable             | Required | Default                                    | Description                              |
+| -------------------- | -------- | ------------------------------------------ | ---------------------------------------- |
+| `ZEROROUTER_API_KEY` | Yes      | —                                          | ZeroRouter app key (`sk-cp-`)            |
+| `RESUME_API_URL`     | No       | `https://resume-api.aranlucas.workers.dev` | Resume API base URL, e.g. a local server |
 
 ## Vercel deployment
 
@@ -48,7 +48,7 @@ The existing project is `aranlucas-projects/resume-chat`, served at
 [hire-lucas.vercel.app](https://hire-lucas.vercel.app/).
 
 1. Link this checkout: `vercel link --project resume-chat --scope aranlucas-projects`.
-2. Set `FREELLM_API_KEY` as a server-only secret for Production, Preview,
+2. Set `ZEROROUTER_API_KEY` as a server-only secret for Production, Preview,
    and Development in the project's environment settings. BotID also needs
    the project's "Secure backend access with OIDC federation" setting, which is
    on by default; without it, function logs show `Bot check failed` and the
@@ -59,7 +59,7 @@ The existing project is `aranlucas-projects/resume-chat`, served at
 
 For local development, pull the Development environment with
 `vercel env pull .env.local`. Keep `.env.local` untracked. A missing or invalid
-`FREELLM_API_KEY` produces the normal provider error stream; there is no local
+`ZEROROUTER_API_KEY` produces the normal provider error stream; there is no local
 key preflight check.
 
 ## Resume source

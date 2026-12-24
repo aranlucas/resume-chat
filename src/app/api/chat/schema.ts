@@ -52,6 +52,8 @@ const assistantMessage = z.object({
 
 /** Parsing drops message metadata and provider metadata, which never reach the model. */
 export const ChatRequest = z.object({
+  /** The AI SDK sends this with every request; "Try again" regenerates. */
+  trigger: z.enum(["submit-message", "regenerate-message"]).optional(),
   messages: z
     .array(z.discriminatedUnion("role", [userMessage, assistantMessage]))
     .min(1)

@@ -409,6 +409,62 @@ function answeringProvider() {
   return { upstream, providerBody: () => providerBody };
 }
 
+type SentRequest = { body: string; headers: Headers };
+
+// ZeroRouter keys stored answers on the whole body, so anything that varies between
+// visitors would silently turn every request into a miss.
+test("two visitors asking the same question send identical cacheable requests", async () => {
+  const sent: SentRequest[] = [];
+  vi.spyOn(globalThis, "fetch").mockImplementation(
+    async (input: RequestInfo | URL, init?: RequestInit) => {
+      const upstreamRequest = new Request(input, init);
+
+      if (upstreamRequest.url.endsWith("/resume.md")) {
+        return new Response("Public fixture resume.");
+      }
+
+      sent.push({ body: await upstreamRequest.text(), headers: upstreamRequest.headers });
+
+      return new Response("data: [DONE]\n\n", { headers: { "Content-Type": "text/event-stream" } });
+    },
+  );
+
+  await Promise.all(
+    ["one", "two"].map((visitor) =>
+      POST(
+        request({
+          id: `chat-${visitor}`,
+          trigger: "submit-message",
+          messages: [{ ...question, id: `message-${visitor}` }],
+        }),
+      ).then((response) => response.text()),
+    ),
+  );
+
+  assert.equal(sent.length, 2);
+  assert.equal(sent[0].body, sent[1].body);
+
+  for (const { headers } of sent) {
+    assert.equal(headers.get("X-ZeroRouter-Cache"), "true");
+    assert.equal(headers.has("X-ZeroRouter-Cache-Clear"), false);
+  }
+});
+
+// A stored answer can be empty. Replaying it would make "Try again" fail the same way.
+test("a retry replaces the stored answer", async () => {
+  const { upstream } = answeringProvider();
+
+  const response = await POST(request({ trigger: "regenerate-message", messages: [question] }));
+
+  await response.text();
+
+  const [input, init] = upstream.mock.calls[1];
+  const { headers } = new Request(input, init);
+
+  assert.equal(headers.get("X-ZeroRouter-Cache"), "true");
+  assert.equal(headers.get("X-ZeroRouter-Cache-Clear"), "true");
+});
+
 // Twelve questions and answers, with each message at its size cap.
 test("a history at every cap reaches the provider", async () => {
   const { upstream, providerBody } = answeringProvider();

@@ -14,21 +14,23 @@ resume. See [product constraints](PRODUCT.md) and the [proposed roadmap](ROADMAP
 
 ## Setup
 
-1. Sign in at [ZeroRouter](https://zerorouter.fly.dev) and create an app key for
-   this project (it starts with `sk-cp-`). The chat uses model `auto`, letting
-   ZeroRouter handle model selection and fallback routing.
-2. Copy the env template and fill it in:
-
-```bash
-cp .env.template .env.local
-```
-
-3. Run locally:
-
 ```bash
 pnpm install
 pnpm dev
 ```
+
+`pnpm dev` checks the variables in [.env.schema](.env.schema) with
+[Varlock](https://varlock.dev) and gets the ZeroRouter key from Infisical through
+`devsecrets`, a script in the maintainer's homelab repo. Without it, create an app
+key (it starts with `sk-cp-`) in [ZeroRouter](https://zerorouter.fly.dev) and supply
+it yourself:
+
+```bash
+NO_DEVSECRETS=true ZEROROUTER_API_KEY=... pnpm dev
+```
+
+The chat uses model `auto`, letting ZeroRouter handle model selection and fallback
+routing.
 
 Open the URL printed by [Portless](https://github.com/vercel-labs/portless):
 normally `https://resume-chat.localhost`, with a branch subdomain in linked
@@ -48,8 +50,8 @@ The existing project is `aranlucas-projects/resume-chat`, served at
 [hire-lucas.vercel.app](https://hire-lucas.vercel.app/).
 
 1. Link this checkout: `vercel link --project resume-chat --scope aranlucas-projects`.
-2. Set `ZEROROUTER_API_KEY` as a server-only secret for Production, Preview,
-   and Development in the project's environment settings. BotID also needs
+2. Set `ZEROROUTER_API_KEY` as a server-only secret for Production and Preview
+   in the project's environment settings. BotID also needs
    the project's "Secure backend access with OIDC federation" setting, which is
    on by default; without it, function logs show `Bot check failed` and the
    chat answers unchecked.
@@ -57,10 +59,8 @@ The existing project is `aranlucas-projects/resume-chat`, served at
    deployment to take effect.
 4. Ask a question on the live site and confirm a complete answer streams.
 
-For local development, pull the Development environment with
-`vercel env pull .env.local`. Keep `.env.local` untracked. A missing or invalid
-`ZEROROUTER_API_KEY` produces the normal provider error stream; there is no local
-key preflight check.
+Local development doesn't use Vercel's variables. A missing `ZEROROUTER_API_KEY`
+stops `pnpm dev`; an invalid one produces the normal provider error stream.
 
 ## Resume source
 

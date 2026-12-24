@@ -129,6 +129,12 @@ reached. A failed check is logged and the question is answered anyway. Local and
 CI builds skip BotID. Resume-loading failures return 503; provider failures
 produce a generic, retryable error in the stream.
 
+Each request opts in to ZeroRouter's exact-match response cache for a day, so a
+starter or timeline question someone already asked replays without a model call.
+The resume is part of the request, so editing it misses the old answers. "Try
+again" replaces the stored answer. The cache is in the gateway's memory and
+empties when it restarts.
+
 Resume loading has a 10-second deadline and answers are capped at 2,048 tokens.
 The chat labels an answer that stops at that cap as possibly cut off, and offers
 a retry when a response finishes without any answer text.

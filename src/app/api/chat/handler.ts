@@ -15,6 +15,20 @@ const INVALID = "The conversation is invalid. Please start a new conversation.";
 
 const AUTOMATED = "This chat only answers questions sent from its page. Reload it and try again.";
 
+/**
+ * ZeroRouter replays a stored answer to an identical request instead of calling
+ * a model. The starter and timeline questions are the same for every visitor, so
+ * most first questions can skip the model. The resume is in the request, so an
+ * edited resume never gets an old answer. A day is the longest it keeps one.
+ */
+const ANSWER_CACHE = {
+  "X-ZeroRouter-Cache": "true",
+  "X-ZeroRouter-Cache-TTL": "86400",
+};
+
+// The gateway also stores answers that finished empty, so a retry must replace the stored one.
+const REFRESH_ANSWER = { ...ANSWER_CACHE, "X-ZeroRouter-Cache-Clear": "true" };
+
 type ChatHandlerOptions = {
   /** Whether bot protection flags this request. Tests pass a fixed verdict. */
   isBot: () => Promise<boolean>;
@@ -38,6 +52,7 @@ async function flaggedAsBot(isBot: ChatHandlerOptions["isBot"]) {
 export function createChatHandler({ isBot }: ChatHandlerOptions) {
   return async function POST(req: Request) {
     let messages: ModelMessage[];
+    let isRetry: boolean;
 
     try {
       const request = ChatRequest.safeParse(await req.json(), {
@@ -51,6 +66,7 @@ export function createChatHandler({ isBot }: ChatHandlerOptions) {
 
       // ChatRequest already validates the supported UI parts and strips client metadata.
       messages = await convertToModelMessages(request.data.messages);
+      isRetry = request.data.trigger === "regenerate-message";
     } catch {
       return new Response(INVALID, { status: 400 });
     }
@@ -81,6 +97,7 @@ export function createChatHandler({ isBot }: ChatHandlerOptions) {
       messages,
       abortSignal: req.signal,
       maxOutputTokens: 2_048,
+      headers: isRetry ? REFRESH_ANSWER : ANSWER_CACHE,
     });
 
     return createUIMessageStreamResponse({

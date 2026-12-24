@@ -20,13 +20,13 @@ pnpm dev
 ```
 
 `pnpm dev` checks the variables in [.env.schema](.env.schema) with
-[Varlock](https://varlock.dev) and gets the ZeroRouter key from Infisical through
-`devsecrets`, a script in the maintainer's homelab repo. Without it, create an app
+[Varlock](https://varlock.dev) and gets the ZeroRouter key from Infisical, using
+a login in the maintainer's macOS Keychain. Without that login, create an app
 key (it starts with `sk-cp-`) in [ZeroRouter](https://zerorouter.fly.dev) and supply
 it yourself:
 
 ```bash
-NO_DEVSECRETS=true ZEROROUTER_API_KEY=... pnpm dev
+NO_INFISICAL=true ZEROROUTER_API_KEY=... pnpm dev
 ```
 
 The chat uses model `auto`, letting ZeroRouter handle model selection and fallback

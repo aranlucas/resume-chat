@@ -39,7 +39,7 @@ next-env.d.ts
 
 .vscode
 .env*
-!.env.template
+!.env.schema
 
 .impeccable/critique/
 /.e2e/

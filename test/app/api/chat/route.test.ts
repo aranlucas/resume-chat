@@ -194,7 +194,7 @@ test.each<ReasoningHistory>([
 
         assert.equal(url, "https://zerorouter.fly.dev/v1/chat/completions");
         assert.equal(upstreamRequest.headers.get("Authorization"), "Bearer test-key");
-        assert.equal(upstreamRequest.headers.get("x-zerorouter-omit-trace"), "1");
+        assert.equal(upstreamRequest.headers.has("x-zerorouter-omit-trace"), false);
         providerBody = ProviderRequest.parse(await upstreamRequest.json());
 
         const chunks = [

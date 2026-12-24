@@ -21,7 +21,7 @@ globalThis.fetch = async (input, init) => {
   if (url.endsWith("/resume.json")) return Response.json(resume);
   if (url.endsWith("/resume.md")) return new Response("# Revised Candidate\nKnows the word pangolin.");
   if (!url.startsWith("https://zerorouter.fly.dev/")) return real(input, init);
-  appendFileSync(process.env.STUB_LOG, `${JSON.stringify({ omitTrace: new Headers(init.headers).get("x-zerorouter-omit-trace"), body: JSON.parse(init.body) })}\n`);
+  appendFileSync(process.env.STUB_LOG, `${JSON.stringify({ body: JSON.parse(init.body) })}\n`);
   if (init.body.includes("FAIL")) return Response.json({ error: { message: "secret provider detail" } }, { status: 400 });
   const text = init.body.includes("EMPTY") ? "" : "He knows **pangolin**. See [GitHub](https://github.com/example).";
   const chunk = (delta, finish_reason = null) => `data: ${JSON.stringify({ id: "1", object: "chat.completion.chunk", created: 1, model: "stub", choices: [{ index: 0, delta, finish_reason }] })}\n\n`;
@@ -39,12 +39,12 @@ Ready at `200`. If port 4405 is taken, change it everywhere; `$OUT/app.log` must
 
 ## Drive
 
-1. A question reaches the model with the resume in its instructions, and the answer renders as Markdown. Then a follow-up sends the history. Expect `pangolin` in the page, and roles `system,user` then `system,user,assistant,user` with trace storage off (`1`).
+1. A question reaches the model with the resume in its instructions, and the answer renders as Markdown. Then a follow-up sends the history. Expect `pangolin` in the page, and roles `system,user` then `system,user,assistant,user`.
 
    ```sh
    pw open http://127.0.0.1:4405/
    ask "What does he know?"; ask "Tell me more."
-   jq -c '[.omitTrace, (.body.messages | map(.role) | join(",")), (.body.messages[0].content | tostring | contains("pangolin"))]' $OUT/model.jsonl
+   jq -c '[(.body.messages | map(.role) | join(",")), (.body.messages[0].content | tostring | contains("pangolin"))]' $OUT/model.jsonl
    pw screenshot --filename=chat.png
    ```
 

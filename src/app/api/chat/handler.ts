@@ -73,8 +73,6 @@ export function createChatHandler({ isBot }: ChatHandlerOptions) {
       name: "zerorouter",
       baseURL: "https://zerorouter.fly.dev/v1",
       apiKey: process.env.ZEROROUTER_API_KEY,
-      // ZeroRouter stores whole conversations by default. Keep only request metadata.
-      headers: { "x-zerorouter-omit-trace": "1" },
     });
 
     const result = streamText({

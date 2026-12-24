@@ -69,14 +69,16 @@ export function createChatHandler({ isBot }: ChatHandlerOptions) {
       return new Response(UNAVAILABLE, { status: 503 });
     }
 
-    const freellm = createOpenAICompatible({
-      name: "freellmapi",
-      baseURL: "https://freellmapi-production-1175.up.railway.app/v1",
-      apiKey: process.env.FREELLM_API_KEY,
+    const zerorouter = createOpenAICompatible({
+      name: "zerorouter",
+      baseURL: "https://zerorouter.fly.dev/v1",
+      apiKey: process.env.ZEROROUTER_API_KEY,
+      // ZeroRouter stores whole conversations by default. Keep only request metadata.
+      headers: { "x-zerorouter-omit-trace": "1" },
     });
 
     const result = streamText({
-      model: freellm("auto"),
+      model: zerorouter("auto"),
       instructions,
       messages,
       abortSignal: req.signal,

@@ -11,7 +11,7 @@ export default {
         command: {
           executable: "node",
           args: ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1"],
-          env: { NEXT_TELEMETRY_DISABLED: "1", FREELLM_API_KEY: "" },
+          env: { NEXT_TELEMETRY_DISABLED: "1", ZEROROUTER_API_KEY: "" },
           log: ".e2e/logs/app.log",
         },
       },

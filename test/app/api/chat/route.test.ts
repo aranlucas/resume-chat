@@ -4,19 +4,19 @@ import { afterEach, beforeEach, test, vi } from "vitest";
 import { createChatHandler } from "@/app/api/chat/handler";
 import { POST } from "@/app/api/chat/route";
 
-const originalKey = process.env.FREELLM_API_KEY;
+const originalKey = process.env.ZEROROUTER_API_KEY;
 
 beforeEach(() => {
-  process.env.FREELLM_API_KEY = "test-key";
+  process.env.ZEROROUTER_API_KEY = "test-key";
 });
 
 afterEach(() => {
   vi.restoreAllMocks();
 
   if (originalKey === undefined) {
-    delete process.env.FREELLM_API_KEY;
+    delete process.env.ZEROROUTER_API_KEY;
   } else {
-    process.env.FREELLM_API_KEY = originalKey;
+    process.env.ZEROROUTER_API_KEY = originalKey;
   }
 });
 
@@ -54,8 +54,8 @@ function request(body: RequestPayload, signal?: AbortSignal) {
   });
 }
 
-test("a missing server key reaches Railway and uses the normal provider error stream", async () => {
-  delete process.env.FREELLM_API_KEY;
+test("a missing server key reaches ZeroRouter and uses the normal provider error stream", async () => {
+  delete process.env.ZEROROUTER_API_KEY;
   vi.spyOn(console, "error").mockImplementation(() => {});
 
   const upstream = vi
@@ -67,10 +67,7 @@ test("a missing server key reaches Railway and uses the normal provider error st
         return new Response("Lucas's public resume.");
       }
 
-      assert.equal(
-        upstreamRequest.url,
-        "https://freellmapi-production-1175.up.railway.app/v1/chat/completions",
-      );
+      assert.equal(upstreamRequest.url, "https://zerorouter.fly.dev/v1/chat/completions");
       assert.equal(upstreamRequest.headers.has("Authorization"), false);
       assert.equal(ProviderRequest.parse(await upstreamRequest.json()).model, "auto");
 
@@ -195,8 +192,9 @@ test.each<ReasoningHistory>([
           return new Response("Lucas built an AI grocery agent.");
         }
 
-        assert.equal(url, "https://freellmapi-production-1175.up.railway.app/v1/chat/completions");
+        assert.equal(url, "https://zerorouter.fly.dev/v1/chat/completions");
         assert.equal(upstreamRequest.headers.get("Authorization"), "Bearer test-key");
+        assert.equal(upstreamRequest.headers.get("x-zerorouter-omit-trace"), "1");
         providerBody = ProviderRequest.parse(await upstreamRequest.json());
 
         const chunks = [

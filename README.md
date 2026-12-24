@@ -16,10 +16,10 @@ pnpm install
 pnpm dev
 ```
 
-`pnpm dev` gets the ZeroRouter key from Infisical through `devsecrets`, a script in the maintainer's homelab repo. Without it, create an app key (it starts with `sk-cp-`) in [ZeroRouter](https://zerorouter.fly.dev) and run:
+`pnpm dev` gets the ZeroRouter key from Infisical, using a login in the maintainer's macOS Keychain. Without that login, create an app key (it starts with `sk-cp-`) in [ZeroRouter](https://zerorouter.fly.dev) and run:
 
 ```bash
-NO_DEVSECRETS=true ZEROROUTER_API_KEY=... pnpm dev
+NO_INFISICAL=true ZEROROUTER_API_KEY=... pnpm dev
 ```
 
 Open the URL printed by [Portless](https://github.com/vercel-labs/portless), normally `https://resume-chat.localhost`. Its first run may ask for `sudo` to bind port 443 and trust a local certificate. `RESUME_API_URL` optionally points at another resume API.

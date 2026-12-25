@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { z } from "zod";
 import { ProfileChat } from "@/app/profile-chat";
 import type { Profile } from "@/lib/profile";
@@ -69,6 +69,11 @@ function ask(question: string) {
   });
   fireEvent.click(screen.getByRole("button", { name: "Ask" }));
 }
+
+// The chat loads this on the first question; loading it once here keeps that out of findBy waits.
+beforeAll(async () => {
+  await import("@/components/message-response");
+});
 
 beforeEach(() => {
   // use-stick-to-bottom observes the transcript's size; jsdom has no layout.

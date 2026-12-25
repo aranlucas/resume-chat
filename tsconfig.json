@@ -29,6 +29,7 @@
     "**/*.ts",
     "**/*.tsx",
     "test/**/*.mjs",
+    "test/**/*.mts",
     "scripts/**/*.mjs",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts"

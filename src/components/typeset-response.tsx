@@ -12,6 +12,7 @@ type ProseTag =
   | "strong"
   | "em"
   | "a"
+  | "img"
   | "code"
   | "blockquote"
   | "hr"
@@ -55,7 +56,7 @@ function AnswerLink({
 }
 
 // A picture's address comes from the model. Loading it would tell that host who is reading.
-function AnswerImage({ alt }: ComponentProps<"img"> & { node?: unknown }) {
+function AnswerImage({ alt }: PlainElementProps<"img">) {
   return alt ? <span>{alt}</span> : null;
 }
 

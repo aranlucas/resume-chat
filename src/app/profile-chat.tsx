@@ -100,15 +100,27 @@ export function ProfileChat({ profile }: ProfileChatProps) {
     loadMessageResponse().catch(
       console.error.bind(console, "Failed to load the response renderer"),
     );
-    setInput("");
     sendMessage({ text: text.trim() }).catch(
       console.error.bind(console, "Failed to send the message"),
     );
   };
 
+  // Suggested questions leave a half-typed one in the box.
+  const askTyped = () => {
+    if (!isLoading && !isFull) {
+      ask(input);
+      setInput("");
+    }
+  };
+
   return (
     <div className="lg:grid lg:h-dvh lg:grid-cols-chat">
-      <ProfilePanel profile={profile} hidden={hasMessages} onAsk={ask} disabled={isLoading} />
+      <ProfilePanel
+        profile={profile}
+        hidden={hasMessages}
+        onAsk={ask}
+        disabled={isLoading || isFull}
+      />
 
       <section className={cn("flex flex-col lg:h-dvh lg:min-h-0", hasMessages && "h-dvh")}>
         <header
@@ -163,7 +175,7 @@ export function ProfileChat({ profile }: ProfileChatProps) {
             className="mx-auto flex max-w-176 items-end gap-2 rounded-lg border bg-sheet p-2 transition-colors focus-within:border-cobalt"
             onSubmit={(e) => {
               e.preventDefault();
-              ask(input);
+              askTyped();
             }}
           >
             <label htmlFor="question" className="sr-only">
@@ -182,7 +194,7 @@ export function ProfileChat({ profile }: ProfileChatProps) {
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault();
-                  ask(input);
+                  askTyped();
                 }
               }}
               autoComplete="off"
@@ -314,7 +326,7 @@ function Experience({ profile, onAsk, disabled, className }: ExperienceProps) {
               disabled={disabled}
               onClick={() => onAsk(r.question)}
               title={r.question}
-              className="self-start pbs-px text-sm font-medium text-slate group-hover:text-cobalt group-has-[:focus-visible]:text-cobalt after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-cobalt disabled:cursor-wait"
+              className="self-start pbs-px text-sm font-medium text-slate group-hover:text-cobalt group-has-[:focus-visible]:text-cobalt after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-cobalt disabled:cursor-not-allowed"
             >
               Ask<span className="sr-only"> about {r.company}</span>{" "}
               <span aria-hidden="true">→</span>
@@ -386,7 +398,10 @@ function Transcript({ messages, status, error, cutOffId, onRetry }: TranscriptPr
       {isWaiting && <Thinking />}
 
       {error && (
-        <Recovery onRetry={onRetry}>{error.message || "The answer didn't come through."}</Recovery>
+        <Recovery onRetry={onRetry}>
+          {/* A lost connection is a TypeError with the browser's own wording. */}
+          {(!(error instanceof TypeError) && error.message) || "The answer didn't come through."}
+        </Recovery>
       )}
 
       {isUnanswered && <Recovery onRetry={onRetry}>No answer came through.</Recovery>}

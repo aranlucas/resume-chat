@@ -11,6 +11,19 @@ const profile: Profile = {
   roles: [],
 };
 
+const employed: Profile = {
+  ...profile,
+  roles: [
+    {
+      years: "2020–now",
+      company: "Example Company",
+      role: "Engineer",
+      note: "",
+      question: "What was built at Example Company?",
+    },
+  ],
+};
+
 type WireEvent = {
   type: string;
   id?: string;
@@ -212,7 +225,7 @@ test("a full conversation takes no new questions and points to a new conversatio
     return Promise.resolve(answer(`Answer ${turn}.`));
   });
 
-  render(<ProfileChat profile={profile} />);
+  render(<ProfileChat profile={employed} />);
   expect(screen.getByRole("textbox", { name: "Your question" })).toHaveProperty("maxLength", 1000);
 
   for (let question = 1; question <= 12; question += 1) {
@@ -224,6 +237,11 @@ test("a full conversation takes no new questions and points to a new conversatio
   }
 
   expect(screen.getByRole("status").textContent).toMatch(/conversation is full/);
+
+  for (const row of screen.getAllByRole("button", { name: /Example Company/ })) {
+    expect(row).toHaveProperty("disabled", true);
+  }
+
   const textbox = screen.getByRole("textbox", { name: "Your question" });
   fireEvent.change(textbox, { target: { value: "A thirteenth question?" } });
   expect(screen.getByRole("button", { name: "Ask" })).toHaveProperty("disabled", true);
@@ -237,4 +255,55 @@ test("a full conversation takes no new questions and points to a new conversatio
 
   expect(await screen.findByText("Answer 13.")).toBeDefined();
   expect(sentRoles(upstream.mock.calls[12])).toEqual(["user"]);
+});
+
+test.each([
+  {
+    moment: "before",
+    lose: () => Promise.reject(new TypeError("Failed to fetch")),
+  },
+  {
+    moment: "during",
+    lose: () =>
+      Promise.resolve(
+        new Response(
+          new ReadableStream({
+            start(controller) {
+              controller.error(new TypeError("network error"));
+            },
+          }),
+          { headers },
+        ),
+      ),
+  },
+])(
+  "a connection lost $moment the answer is explained in the page's words, not the browser's",
+  async ({ lose }) => {
+    vi.spyOn(globalThis, "fetch")
+      .mockImplementationOnce(lose)
+      .mockResolvedValueOnce(answer("Recovered answer."));
+
+    render(<ProfileChat profile={profile} />);
+    ask("What are his skills?");
+
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "The answer didn't come through.",
+    );
+    expect(screen.queryByText(/Failed to fetch|network error/)).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Recovered answer.")).toBeDefined();
+  },
+);
+
+test("asking from an experience row keeps the question being typed", async () => {
+  vi.spyOn(globalThis, "fetch").mockResolvedValue(answer("He built a parser."));
+
+  render(<ProfileChat profile={employed} />);
+  const box = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Your question" });
+  fireEvent.change(box, { target: { value: "Half a question" } });
+  fireEvent.click(screen.getAllByRole("button", { name: /Example Company/ })[0]);
+
+  await screen.findByText("He built a parser.");
+  expect(box.value).toBe("Half a question");
 });

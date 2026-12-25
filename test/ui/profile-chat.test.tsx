@@ -296,6 +296,16 @@ test.each([
   },
 );
 
+test("the question box has the focus after Ask is pressed", () => {
+  vi.spyOn(globalThis, "fetch").mockResolvedValue(answer("Fixture answer."));
+
+  render(<ProfileChat profile={profile} />);
+  screen.getByRole("textbox", { name: "Your question" }).blur();
+  ask("What are his skills?");
+
+  expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Your question" }));
+});
+
 test("asking from an experience row keeps the question being typed", async () => {
   vi.spyOn(globalThis, "fetch").mockResolvedValue(answer("He built a parser."));
 

@@ -54,6 +54,11 @@ function AnswerLink({
   );
 }
 
+// A picture's address comes from the model. Loading it would tell that host who is reading.
+function AnswerImage({ alt }: ComponentProps<"img"> & { node?: unknown }) {
+  return alt ? <span>{alt}</span> : null;
+}
+
 // Stable across streaming renders. Only simple prose loses Streamdown's utilities;
 // its code/mermaid and table widgets keep their default renderers, outside typeset.
 const typesetComponents: Components = {
@@ -64,6 +69,7 @@ const typesetComponents: Components = {
   strong: plainElement("strong"),
   em: plainElement("em"),
   a: AnswerLink,
+  img: AnswerImage,
   inlineCode: plainElement("code"),
   blockquote: plainElement("blockquote"),
   hr: plainElement("hr"),

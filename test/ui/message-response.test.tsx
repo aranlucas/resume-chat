@@ -19,6 +19,16 @@ test("answer links open in a new tab so the conversation stays in this one", () 
   expect(link.getAttribute("rel")).toContain("noopener");
 });
 
+test.each([
+  ["Markdown", "Chart: ![team size](https://tracker.example/pixel.png)"],
+  ["HTML", 'Chart: <img src="https://tracker.example/pixel.png" alt="team size">'],
+])("an image in %s shows its description and loads nothing", (_format, answer) => {
+  const { container } = render(<MessageResponse>{answer}</MessageResponse>);
+
+  expect(screen.getByText("team size")).toBeTruthy();
+  expect(container.innerHTML).not.toContain("tracker.example");
+});
+
 test("a link still streaming is plain text, not a link to the placeholder", () => {
   render(<MessageResponse mode="streaming">See [GitHub](https://gi</MessageResponse>);
 

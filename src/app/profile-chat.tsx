@@ -110,6 +110,8 @@ export function ProfileChat({ profile }: ProfileChatProps) {
     if (!isLoading && !isFull) {
       ask(input);
       setInput("");
+      // Stop takes the place of Ask, so focus on the button would be lost.
+      inputRef.current?.focus();
     }
   };
 
@@ -314,7 +316,7 @@ function Experience({ profile, onAsk, disabled, className }: ExperienceProps) {
       <ol className="mbs-3 border-bs">
         {profile.roles.map((r) => (
           <li
-            key={r.company}
+            key={`${r.company} ${r.years}`}
             className="group relative grid grid-cols-experience gap-x-3 border-be py-3.5"
           >
             <span className="row-span-3 pbs-px text-sm text-slate tabular-nums">{r.years}</span>

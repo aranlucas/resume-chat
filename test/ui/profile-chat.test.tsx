@@ -306,6 +306,30 @@ test("the question box has the focus after Ask is pressed", () => {
   expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Your question" }));
 });
 
+test.each([
+  { button: /strong hire/, place: "a suggested question" },
+  { button: /Example Company/, place: "an experience row" },
+])("$place pressed with the keyboard moves the focus to the question box", ({ button }) => {
+  vi.spyOn(globalThis, "fetch").mockResolvedValue(answer("Fixture answer."));
+
+  render(<ProfileChat profile={employed} />);
+  const [pressed] = screen.getAllByRole("button", { name: button });
+  pressed.focus();
+  fireEvent.click(pressed);
+
+  expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Your question" }));
+});
+
+test("a tapped suggested question leaves the question box alone, so no phone keyboard opens", () => {
+  vi.spyOn(globalThis, "fetch").mockResolvedValue(answer("Fixture answer."));
+
+  render(<ProfileChat profile={employed} />);
+  // Without a focus() first, as after a tap that shows no focus ring.
+  fireEvent.click(screen.getByRole("button", { name: /strong hire/ }));
+
+  expect(document.activeElement).not.toBe(screen.getByRole("textbox", { name: "Your question" }));
+});
+
 test("asking from an experience row keeps the question being typed", async () => {
   vi.spyOn(globalThis, "fetch").mockResolvedValue(answer("He built a parser."));
 

@@ -115,12 +115,24 @@ export function ProfileChat({ profile }: ProfileChatProps) {
     }
   };
 
+  // The pressed button goes away or is disabled. Only a keyboard user needs the focus moved: on a
+  // phone it would open the keyboard over the answer.
+  const askSuggested = (question: string) => {
+    const usesKeyboard = document.activeElement?.matches(":focus-visible");
+
+    ask(question);
+
+    if (usesKeyboard) {
+      inputRef.current?.focus();
+    }
+  };
+
   return (
     <div className="lg:grid lg:h-dvh lg:grid-cols-chat">
       <ProfilePanel
         profile={profile}
         hidden={hasMessages}
-        onAsk={ask}
+        onAsk={askSuggested}
         disabled={isLoading || isFull}
       />
 
@@ -167,7 +179,7 @@ export function ProfileChat({ profile }: ProfileChatProps) {
         ) : (
           <div className="flex flex-1 flex-col lg:min-h-0 lg:overflow-y-auto">
             <div className="mx-auto flex w-full max-w-176 flex-1 flex-col px-5 sm:px-8">
-              <Starters onAsk={ask} />
+              <Starters onAsk={askSuggested} />
             </div>
           </div>
         )}
@@ -244,7 +256,7 @@ export function ProfileChat({ profile }: ProfileChatProps) {
       {!hasMessages && (
         <Experience
           profile={profile}
-          onAsk={ask}
+          onAsk={askSuggested}
           disabled={isLoading}
           className="px-5 pbe-10 sm:px-8 lg:hidden"
         />

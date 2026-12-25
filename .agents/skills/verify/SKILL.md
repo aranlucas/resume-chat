@@ -7,7 +7,7 @@ description: Verify Resume Chat by running the fixture build with a stand-in mod
 
 `pnpm ci:local` covers the suites, and its browser tests fake `/api/chat`. This drives the real route, SDK and prompt. Two outside services are replaced inside the server process by [outside.mts](../../../test/verify/outside.mts): the model and the resume API. No secrets are needed.
 
-Run everything from the repository root in one zsh or bash shell. Needs `pnpm`, `jq`, `lsof` and Google Chrome.
+Run everything from the repository root in one zsh or bash 5 shell. macOS's own `/bin/bash` 3.2 can lose lines of a pasted block: there, save each block to a file and `source` it. Needs `pnpm`, `jq`, `lsof` and Google Chrome.
 
 ## Launch
 
@@ -23,7 +23,7 @@ checksums() { sources | (cd "${1:?}" && tr '\n' '\0' | xargs -0 shasum 2> /dev/n
 unused_port() { node -e 'const s=require("net").createServer().listen(0,"127.0.0.1",()=>{console.log(s.address().port);s.close()})'; }
 proxy() { clean_env "$COPY/node_modules/.bin/portless" "$@"; }
 serve() { cd "$COPY" && proxy run --no-worktree --name $NAME env ZEROROUTER_API_KEY=stand-in RESUME_API_URL=http://resume.invalid VERIFY_LOG="$LOG" VERIFY_RESUME="$RUN/resume" NODE_OPTIONS="--import=$COPY/test/verify/outside.mts" node node_modules/next/dist/bin/next start --hostname 127.0.0.1; }
-resume_is() { printf '{"basics":{"name":"%s","location":{"city":"Example City"},"profiles":[]},"work":[],"education":[]}' "$1" > "${RUN:?}/resume/resume.json" && printf '# %s\n\nKnows the word pangolin.\n' "$1" > "$RUN/resume/resume.md"; }
+resume_is() { printf '{"basics":{"name":"%s","location":{"city":"Example City"},"profiles":[]},"work":[{"name":"Example Company","position":"Engineer","startDate":"2020-01"}],"education":[]}' "$1" > "${RUN:?}/resume/resume.json" && printf '# %s\n\nKnows the word pangolin.\n' "$1" > "$RUN/resume/resume.md"; }
 launch() {
   [ -n "$RUN" ] && [ -n "$EVIDENCE" ] && [ -f "$REPO/scripts/build-fixture.mjs" ] || { echo "STOP: not in the repository root, or no temporary folder"; return 1; }
   : > "$RUN/.verify-run" && mkdir -p "$EVIDENCE" "$RUN/home" "$RUN/resume" "$COPY" && : > "$LOG" && resume_is "Fictional Candidate" || return 1

@@ -8,7 +8,7 @@ import {
 import { ThemeToggle } from "@/components/theme-toggle";
 import { CHAT_LIMITS, CONVERSATION_FULL } from "@/lib/chat-limits";
 import type { Profile } from "@/lib/profile";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import { Chat, useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import dynamic from "next/dynamic";

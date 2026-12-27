@@ -4,10 +4,8 @@
     "./node_modules/@aranlucas/oxforge/configs/recommended.json",
     "./node_modules/@aranlucas/oxforge/configs/nextjs.json",
     "./node_modules/@aranlucas/oxforge/configs/vitest.json",
-    "./node_modules/@aranlucas/oxforge/configs/tailwind.json",
-    "./node_modules/@aranlucas/oxforge/configs/type-aware.json"
+    "./node_modules/@aranlucas/oxforge/configs/tailwind.json"
   ],
-  "plugins": ["import", "jsx-a11y", "nextjs", "react", "typescript", "unicorn"],
   "settings": {
     "next": {
       "rootDir": "."
@@ -20,11 +18,7 @@
     }
   },
   "ignorePatterns": [
-    ".next/**",
-    "node_modules/**",
     "out/**",
-    ".agents/**",
-    ".claude/**",
     "**/node_modules/**",
     "**/dist/**",
     "**/build/**",

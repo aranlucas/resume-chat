@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@base-ui/react/button";
 import { MoonIcon, SunIcon } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useSyncExternalStore } from "react";
@@ -24,9 +24,7 @@ export function ThemeToggle() {
   return (
     <Button
       type="button"
-      className="relative"
-      variant="ghost"
-      size="icon-lg"
+      className="relative inline-flex size-10 shrink-0 items-center justify-center rounded-md border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none hover:bg-muted hover:text-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:translate-y-px dark:hover:bg-muted/50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0"
       onClick={() => {
         setTheme(resolvedTheme === "light" ? "dark" : "light");
       }}

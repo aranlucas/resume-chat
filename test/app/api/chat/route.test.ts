@@ -92,6 +92,10 @@ test("malformed requests return 400 before fetching the resume or calling the mo
     .spyOn(globalThis, "fetch")
     .mockImplementation(() => Promise.reject(new Error("Unexpected upstream request")));
 
+  const unknownPart = { type: "unknown-part", text: "Unsupported input" };
+  const badFile = { type: "file", mediaType: "image/png", url: "not a URL" };
+  const badReasoningFile = { ...badFile, type: "reasoning-file" };
+
   const invalidBodies: RequestPayload[] = [
     null,
     [],
@@ -105,6 +109,10 @@ test("malformed requests return 400 before fetching the resume or calling the mo
     { messages: [{ ...question, parts: [{ type: "text" }] }] },
     { messages: [{ ...question, parts: [] }] },
     { messages: [{ ...question, role: "invalid-role" }] },
+    { messages: [{ ...question, parts: [...question.parts, unknownPart] }] },
+    // #73: reject malformed file URLs before SDK conversion or upstream reads.
+    { messages: [{ ...question, parts: [badFile] }] },
+    { messages: [{ ...question, role: "assistant", parts: [badReasoningFile] }] },
     // Only the server sets instructions, and visitors only type questions.
     { messages: [{ ...question, role: "system" }, question] },
     {
@@ -280,22 +288,6 @@ test("a resume outage returns a useful 503 response", async () => {
   assert.equal(response.status, 503);
   assert.match(await response.text(), /temporarily unavailable/);
   assert.equal(upstream.mock.calls.length, 1);
-});
-
-test("an unsupported part invalidates a message even when it contains valid text", async () => {
-  const upstream = vi
-    .spyOn(globalThis, "fetch")
-    .mockRejectedValue(new Error("Unexpected upstream"));
-
-  const part = { type: "unknown-part", text: "Unsupported input" };
-
-  const response = await POST(
-    request({ messages: [{ ...question, parts: [...question.parts, part] }] }),
-  );
-
-  assert.equal(response.status, 400);
-  assert.match(await response.text(), /conversation is invalid/);
-  assert.equal(upstream.mock.calls.length, 0);
 });
 
 test("request cancellation aborts resume loading before model access", async () => {
@@ -565,28 +557,6 @@ test("a failed bot check is logged and the question is still answered", async ()
   assert.match(await response.text(), /Fixture answer/);
   assert.equal(upstream.mock.calls.length, 2);
   assert.match(String(logged.mock.calls[0]?.[0]), /Bot check failed/);
-});
-
-// SDK structural validation accepts strings that URL conversion cannot parse.
-test.each([
-  { type: "file", mediaType: "image/png", url: "not a URL" },
-  { type: "reasoning-file", mediaType: "image/png", url: "not a URL" },
-])("malformed file URLs return 400 before upstream access: %j", async (part) => {
-  const upstream = vi
-    .spyOn(globalThis, "fetch")
-    .mockResolvedValue(new Response("Public fixture resume."));
-
-  const response = await POST(
-    request({
-      messages: [
-        { ...question, role: part.type === "reasoning-file" ? "assistant" : "user", parts: [part] },
-      ],
-    }),
-  );
-
-  assert.equal(response.status, 400);
-  assert.match(await response.text(), /conversation is invalid/);
-  assert.equal(upstream.mock.calls.length, 0);
 });
 
 // The chat UI labels an answer as cut off only when the stream reports this reason.

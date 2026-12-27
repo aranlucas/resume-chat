@@ -54,18 +54,9 @@ try {
     },
   );
 
-  const code = await new Promise(
-    /**
-     * @param {(code: number | null) => void} resolve
-     * @param {(error: Error) => void} reject
-     */
-    (resolve, reject) => {
-      child.once("error", reject);
-      child.once("exit", (exitCode) => resolve(exitCode));
-    },
-  );
+  await once(child, "exit");
 
-  process.exitCode = code ?? 1;
+  process.exitCode = child.exitCode ?? 1;
 } finally {
   server.closeAllConnections();
   server.close();

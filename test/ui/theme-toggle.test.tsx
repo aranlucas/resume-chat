@@ -33,6 +33,7 @@ test("theme toggle switches from light to dark and persists the selection", asyn
 
   await waitFor(() => {
     expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(document.documentElement.style.colorScheme).toBe("dark");
   });
   expect(localStorage.getItem("theme")).toBe("dark");
   expect(screen.getByRole("button", { name: "Switch to light theme" })).toBeDefined();
@@ -49,6 +50,7 @@ test("theme toggle switches from dark to light", async () => {
 
   await waitFor(() => {
     expect(document.documentElement.dataset.theme).toBe("light");
+    expect(document.documentElement.style.colorScheme).toBe("light");
   });
   expect(localStorage.getItem("theme")).toBe("light");
 });

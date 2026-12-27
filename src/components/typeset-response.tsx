@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import { createElement, type ComponentProps } from "react";
 import { defaultComponents, Streamdown, type Components } from "streamdown";
 

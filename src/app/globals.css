@@ -13,8 +13,6 @@
   --cobalt: #2a44d4;
   --cobalt-wash: #e6eafc;
   --danger: #b42318;
-  --secondary: var(--cobalt-wash);
-  --foreground: var(--ink);
 }
 
 .dark {
@@ -35,45 +33,30 @@
   --color-sheet: var(--sheet);
   --color-ink: var(--ink);
   --color-slate: var(--slate);
-  --color-rule: var(--rule);
   --color-cobalt: var(--cobalt);
   --color-cobalt-wash: var(--cobalt-wash);
   --color-danger: var(--danger);
 
-  /* shadcn primitives map onto the same palette */
+  /* Shared colors for the theme toggle and Streamdown. */
   --color-border: var(--rule);
-  --color-input: var(--rule);
   --color-ring: var(--cobalt);
   --color-background: var(--paper);
   --color-foreground: var(--ink);
   --color-primary: var(--cobalt);
   --color-primary-foreground: var(--sheet);
-  --color-secondary: var(--cobalt-wash);
-  --color-secondary-foreground: var(--ink);
-  --color-destructive: var(--danger);
-  --color-destructive-foreground: var(--sheet);
   --color-muted: var(--cobalt-wash);
   --color-muted-foreground: var(--slate);
-  --color-accent: var(--cobalt-wash);
-  --color-accent-foreground: var(--ink);
-  --color-popover: var(--sheet);
-  --color-popover-foreground: var(--ink);
-  --color-card: var(--sheet);
-  --color-card-foreground: var(--ink);
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 8px;
 }
 
 @theme {
-  --color-secondary-hover: color-mix(in oklch, var(--secondary), var(--foreground) 5%);
   --grid-template-columns-chat: minmax(360px, 440px) 1fr;
   --grid-template-columns-experience: 5.5rem 1fr auto;
   --leading-hero: 0.95;
   --max-width-34ch: 34ch;
   --max-width-46ch: 46ch;
-  --radius-button-xs: min(var(--radius-md), 8px);
-  --radius-button-sm: min(var(--radius-md), 10px);
   --text-13px: 13px;
   --text-17px: 17px;
   --text-hero: clamp(2.75rem, 6vw, 4rem);
@@ -81,13 +64,8 @@
   --tracking-micro: -0.01em;
 }
 
-@utility transition-color-shadow {
-  transition-property: color, box-shadow;
-}
-
 @utility typeset-fonts {
   --typeset-font-heading: var(--font-schibsted);
-  --typeset-font-mono: var(--font-mono);
 }
 
 @utility typeset-chat-prose {
@@ -104,14 +82,6 @@
 @layer base {
   * {
     border-color: var(--rule);
-  }
-
-  html {
-    color-scheme: light;
-  }
-
-  html.dark {
-    color-scheme: dark;
   }
 
   body {

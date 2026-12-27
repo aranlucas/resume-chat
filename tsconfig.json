@@ -20,15 +20,13 @@
       }
     ],
     "paths": {
-      "@/*": ["./src/*"],
-      "@test/*": ["./test/*"]
+      "@/*": ["./src/*"]
     }
   },
   "include": [
     "next-env.d.ts",
     "**/*.ts",
     "**/*.tsx",
-    "test/**/*.mjs",
     "test/**/*.mts",
     "scripts/**/*.mjs",
     ".next/types/**/*.ts",

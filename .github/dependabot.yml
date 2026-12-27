@@ -14,17 +14,7 @@ updates:
     directory: /
     patterns: ["*"]
     multi-ecosystem-group: weekly-dependencies
-    schedule:
-      interval: weekly
-      day: thursday
-      time: "06:00"
-      timezone: America/Los_Angeles
   - package-ecosystem: npm
     directory: /
     patterns: ["*"]
     multi-ecosystem-group: weekly-dependencies
-    schedule:
-      interval: weekly
-      day: thursday
-      time: "06:00"
-      timezone: America/Los_Angeles

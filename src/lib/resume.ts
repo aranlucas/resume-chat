@@ -1,14 +1,15 @@
 import { z } from "zod";
 
-// The resume is published from github.com/aranlucas/resume as JSON Resume
+// The resume is published from github.com/sidequest-labs/resume as JSON Resume
 // (https://jsonresume.org/schema) plus a Markdown rendering. Both are cached
 // for 30 days; the resume repo's deploy calls /api/revalidate to refresh sooner.
 
 export const RESUME_CACHE_TAG = "resume";
 
-const RESUME_API = (
-  process.env.RESUME_API_URL ?? "https://resume-api.aranlucas.workers.dev"
-).replace(/\/$/, "");
+const RESUME_API = (process.env.RESUME_API_URL ?? "https://resume-api.lucasarango.space").replace(
+  /\/$/,
+  "",
+);
 
 async function fetchResumeFile(file: string, signal?: AbortSignal): Promise<Response> {
   const res = await fetch(`${RESUME_API}/${file}`, {

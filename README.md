@@ -7,7 +7,11 @@
 [![CI](https://github.com/aranlucas/resume-chat/actions/workflows/ci.yml/badge.svg)](https://github.com/aranlucas/resume-chat/actions/workflows/ci.yml)
 [![License](https://img.shields.io/github/license/aranlucas/resume-chat)](LICENSE)
 
-Ask about Lucas Arango's public resume at [hire-lucas.vercel.app](https://hire-lucas.vercel.app/). Check consequential claims against the source resume. See [product constraints](PRODUCT.md).
+[Ask about Lucas’s work](https://resume.lucasarango.space/) · [Read the public résumé](https://resume-api.lucasarango.space/resume.md)
+
+Resume Chat answers questions from the public résumé. Check important details against the source before relying on an answer.
+
+![A ferry passes the Seattle skyline with Mount Rainier in the distance.](public/cover.jpg)
 
 ## Setup
 
@@ -16,7 +20,7 @@ pnpm install
 pnpm dev
 ```
 
-`pnpm dev` gets the ZeroRouter key from Infisical, using a login in the maintainer's macOS Keychain. Without that login, create an app key (it starts with `sk-cp-`) in [ZeroRouter](https://zerorouter.fly.dev) and run:
+`pnpm dev` gets the ZeroRouter key from Infisical, using a login in the maintainer's macOS Keychain. Without that login, create an app key (it starts with `sk-cp-`) in [ZeroRouter](https://router.lucasarango.space) and run:
 
 ```bash
 NO_INFISICAL=true ZEROROUTER_API_KEY=... pnpm dev
@@ -43,4 +47,4 @@ There is no per-visitor rate limit: a person in a browser can send capped reques
 
 ## Resume source
 
-Edit resume facts in [aranlucas/resume](https://github.com/aranlucas/resume), not here. This app caches them for 30 days; the resume deploy calls `POST /api/revalidate` to mark them stale. That webhook is deliberately unauthenticated because the resume is public and it only marks cached data stale.
+Update facts in `sidequest-labs/resume`. This app caches the [public feed](https://resume-api.lucasarango.space/) for 30 days. A résumé deploy calls `POST /api/revalidate` to mark that cache stale. This unauthenticated endpoint can only invalidate the public résumé cache.

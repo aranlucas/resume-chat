@@ -67,7 +67,7 @@ test("a missing server key reaches ZeroRouter and uses the normal provider error
         return new Response("Lucas's public resume.");
       }
 
-      assert.equal(upstreamRequest.url, "https://zerorouter.fly.dev/v1/chat/completions");
+      assert.equal(upstreamRequest.url, "https://router.lucasarango.space/v1/chat/completions");
       assert.equal(upstreamRequest.headers.has("Authorization"), false);
       assert.equal(ProviderRequest.parse(await upstreamRequest.json()).model, "auto");
 
@@ -192,7 +192,7 @@ test.each<ReasoningHistory>([
           return new Response("Lucas built an AI grocery agent.");
         }
 
-        assert.equal(url, "https://zerorouter.fly.dev/v1/chat/completions");
+        assert.equal(url, "https://router.lucasarango.space/v1/chat/completions");
         assert.equal(upstreamRequest.headers.get("Authorization"), "Bearer test-key");
         assert.equal(upstreamRequest.headers.has("x-zerorouter-omit-trace"), false);
         providerBody = ProviderRequest.parse(await upstreamRequest.json());

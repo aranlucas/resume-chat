@@ -93,7 +93,7 @@ test("the model and the resume are answered from the run, and only at their own 
   const { stdout, events } = await runGuarded(`
     const ask = (url) => fetch(url, { method: "POST", body: JSON.stringify({ messages: [{ role: "user", content: "Hi" }] }) });
     console.log(await (await fetch("http://resume.invalid/resume.md")).text());
-    console.log((await (await ask("https://zerorouter.fly.dev/v1/chat/completions")).text()).includes("pangolin"));
+    console.log((await (await ask("https://router.lucasarango.space/v1/chat/completions")).text()).includes("pangolin"));
     await ask("https://zerorouter.invalid/v1/chat/completions").catch(() => console.log("refused"));
   `);
 

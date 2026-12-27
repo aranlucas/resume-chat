@@ -87,7 +87,7 @@ export function createChatHandler({ isBot }: ChatHandlerOptions) {
 
     const zerorouter = createOpenAICompatible({
       name: "zerorouter",
-      baseURL: "https://zerorouter.fly.dev/v1",
+      baseURL: "https://router.lucasarango.space/v1",
       apiKey: process.env.ZEROROUTER_API_KEY,
     });
 

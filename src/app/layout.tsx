@@ -10,9 +10,23 @@ const schibsted = Schibsted_Grotesk({ subsets: ["latin"], variable: "--font-schi
 type RootLayoutProps = { children: ReactNode };
 
 export const metadata = {
+  metadataBase: new URL("https://resume.lucasarango.space/"),
+  openGraph: {
+    type: "website",
+    siteName: "Resume Chat",
+    images: [
+      {
+        url: "/cover.jpg",
+        width: 1440,
+        height: 576,
+        alt: "Seattle and Mount Rainier above a ferry crossing Elliott Bay.",
+      },
+    ],
+  },
+  twitter: { card: "summary_large_image" },
   title: "Lucas Arango — Ask about my work",
   description:
-    "Senior software engineer building AI agents at DoorDash. Ask an agent anything about his experience.",
+    "Ask about Lucas Arango’s engineering experience, projects and skills using his public résumé.",
 };
 
 export default function RootLayout({ children }: RootLayoutProps) {

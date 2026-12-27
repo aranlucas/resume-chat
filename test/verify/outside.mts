@@ -16,7 +16,7 @@ const { VERIFY_LOG, VERIFY_RESUME } = z
   .object({ VERIFY_LOG: z.string().min(1), VERIFY_RESUME: z.string().min(1) })
   .parse(process.env);
 
-const MODEL_URL = "https://zerorouter.fly.dev/v1/chat/completions";
+const MODEL_URL = "https://router.lucasarango.space/v1/chat/completions";
 
 /** Not a real host: if this file is not loaded, the resume cannot come from the real API. */
 const RESUME_ORIGIN = "http://resume.invalid";

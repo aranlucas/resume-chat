@@ -7,10 +7,12 @@ import {
 } from "@/components/conversation";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { CHAT_LIMITS, CONVERSATION_FULL } from "@/lib/chat-limits";
+import { downloadChat } from "@/lib/download-chat";
 import type { Profile } from "@/lib/profile";
 import { cn } from "cn";
 import { Chat, useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
+import { DownloadIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRef, useState } from "react";
 
@@ -20,14 +22,19 @@ const loadMessageResponse = () =>
 
 const MessageResponse = dynamic(loadMessageResponse);
 
-// A finish reason of "length" means the provider stopped at the route's output-token cap.
-const createChat = (onCutOff: (messageId: string) => void, messages: UIMessage[] = []) =>
+type PartialReason = "length" | "interrupted";
+
+const createChat = (
+  onPartial: (messageId: string, reason: PartialReason) => void,
+  messages: UIMessage[] = [],
+) =>
   new Chat({
     messages,
     transport: new DefaultChatTransport({ api: "/api/chat" }),
     onFinish: ({ message, finishReason, isAbort, isError }) => {
-      if (finishReason === "length" && !isAbort && !isError) {
-        onCutOff(message.id);
+      // Only a normal stop confirms a complete answer. Stop snapshots the text before aborting.
+      if (!isAbort && hasText(message) && (isError || finishReason !== "stop")) {
+        onPartial(message.id, finishReason === "length" ? "length" : "interrupted");
       }
     },
   });
@@ -58,19 +65,30 @@ type TranscriptProps = {
   messages: UIMessage[];
   status: string;
   error: Error | undefined;
-  cutOffId: string | undefined;
+  ref: React.Ref<HTMLDivElement>;
+  partialAnswers: ReadonlyMap<string, PartialReason>;
   onRetry: () => void;
 };
 
 type RecoveryProps = { onRetry: () => void; children: string };
 
-type MessageProps = { message: UIMessage; isFirst: boolean; isStreaming: boolean };
+type MessageProps = {
+  message: UIMessage;
+  isFirst: boolean;
+  isStreaming: boolean;
+  isPartial: boolean;
+};
 
 export function ProfileChat({ profile }: ProfileChatProps) {
-  // The id of the latest answer that ended at the output-token limit.
-  const [cutOffId, setCutOffId] = useState<string>();
+  const transcriptRef = useRef<HTMLDivElement>(null);
+  // A download can include more than one interrupted answer, even after follow-ups.
+  const [partialAnswers, setPartialAnswers] = useState(() => new Map<string, PartialReason>());
 
-  const [chat, setChat] = useState(() => createChat(setCutOffId));
+  const markPartial = (id: string, reason: PartialReason) => {
+    setPartialAnswers((previous) => new Map(previous).set(id, reason));
+  };
+
+  const [chat, setChat] = useState(() => createChat(markPartial));
 
   const { messages, status, error, sendMessage, stop, regenerate } = useChat({
     chat,
@@ -88,7 +106,15 @@ export function ProfileChat({ profile }: ProfileChatProps) {
   // Abort can take time to settle. Leave any late chunks on the old Chat.
   const replaceChat = (history: UIMessage[]) => {
     stop().catch(console.error.bind(console, "Failed to stop the response"));
-    setChat(createChat(setCutOffId, history));
+    const last = history.at(-1);
+
+    if (!last) {
+      setPartialAnswers(new Map());
+    } else if (last.role === "assistant") {
+      markPartial(last.id, "interrupted");
+    }
+
+    setChat(createChat(markPartial, history));
     inputRef.current?.focus();
   };
 
@@ -140,22 +166,38 @@ export function ProfileChat({ profile }: ProfileChatProps) {
       <section className={cn("flex flex-col lg:h-dvh lg:min-h-0", hasMessages && "h-dvh")}>
         <header
           className={cn(
-            "flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-3 sm:px-8 lg:flex",
+            "flex-wrap items-center gap-1 px-5 py-3 sm:px-8 lg:flex",
             hasMessages ? "flex" : "hidden",
           )}
         >
-          <p className={cn("font-semibold", hasMessages ? "lg:invisible" : "invisible")}>
-            {profile.name}
-          </p>
-          <div className="flex items-center gap-1">
+          {hasMessages && (
+            <p className="text-sm font-semibold sm:text-base lg:hidden">{profile.name}</p>
+          )}
+          <div className="ms-auto flex items-center gap-1">
             {hasMessages && (
-              <button
-                type="button"
-                onClick={() => replaceChat([])}
-                className="rounded-md px-3 py-2 text-sm text-slate hover:text-ink"
-              >
-                New conversation
-              </button>
+              <>
+                <button
+                  type="button"
+                  disabled={isLoading}
+                  title="Download chat as Markdown"
+                  onClick={() => {
+                    if (transcriptRef.current) {
+                      downloadChat(transcriptRef.current);
+                    }
+                  }}
+                  className="inline-flex h-10 min-w-10 items-center justify-center gap-2 rounded-md text-sm text-slate hover:enabled:text-ink disabled:opacity-50 sm:px-3"
+                >
+                  <DownloadIcon aria-hidden="true" className="size-4" />
+                  <span className="sr-only sm:not-sr-only">Download chat</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => replaceChat([])}
+                  className="rounded-md px-1 py-2 text-sm text-slate hover:text-ink sm:px-3"
+                >
+                  New conversation
+                </button>
+              </>
             )}
             <ThemeToggle />
           </div>
@@ -169,7 +211,8 @@ export function ProfileChat({ profile }: ProfileChatProps) {
                 messages={messages}
                 status={status}
                 error={error}
-                cutOffId={cutOffId}
+                ref={transcriptRef}
+                partialAnswers={partialAnswers}
                 onRetry={() => {
                   restoreKeyboardFocus();
                   regenerate().catch(console.error.bind(console, "Failed to retry the response"));
@@ -389,7 +432,7 @@ function Starters({ onAsk }: StartersProps) {
   );
 }
 
-function Transcript({ messages, status, error, cutOffId, onRetry }: TranscriptProps) {
+function Transcript({ ref, messages, status, error, partialAnswers, onRetry }: TranscriptProps) {
   const last = messages.at(-1);
   const isLoading = status === "submitted" || status === "streaming";
   const isAnswered = last?.role === "assistant" && hasText(last);
@@ -401,12 +444,13 @@ function Transcript({ messages, status, error, cutOffId, onRetry }: TranscriptPr
   const isUnanswered = status === "ready" && !isAnswered;
 
   return (
-    <div className="flex flex-col pbs-4 pbe-8">
+    <div ref={ref} className="flex flex-col pbs-4 pbe-8">
       {messages.map((message, index) => (
         <Message
           key={message.id}
           message={message}
           isFirst={index === 0}
+          isPartial={partialAnswers.has(message.id)}
           isStreaming={status === "streaming" && message === last}
         />
       ))}
@@ -428,7 +472,7 @@ function Transcript({ messages, status, error, cutOffId, onRetry }: TranscriptPr
         </p>
       )}
 
-      {status === "ready" && isAnswered && last.id === cutOffId && (
+      {status === "ready" && isAnswered && partialAnswers.get(last.id) === "length" && (
         <p className="mbs-4 text-sm text-slate" role="status">
           This answer reached the length limit and may be cut off. Ask a narrower follow-up for the
           rest.
@@ -458,12 +502,13 @@ const textParts = (message: UIMessage) =>
 
 const hasText = (message: UIMessage) => textParts(message).some((text) => text.trim());
 
-function Message({ message, isFirst, isStreaming }: MessageProps) {
+function Message({ message, isFirst, isStreaming, isPartial }: MessageProps) {
   const texts = textParts(message);
 
   if (message.role === "user") {
     return (
       <h2
+        data-chat-part="Question"
         className={cn(
           "text-xl leading-snug font-semibold tracking-micro wrap-anywhere text-cobalt sm:text-2xl",
           !isFirst && "mbs-10 border-bs pbs-10",
@@ -474,12 +519,15 @@ function Message({ message, isFirst, isStreaming }: MessageProps) {
     );
   }
 
-  if (!hasText(message)) {
+  if (message.role !== "assistant" || !hasText(message)) {
     return null;
   }
 
   return (
-    <div className="mbs-4 text-17px leading-relaxed">
+    <div
+      data-chat-part={isPartial ? "Answer (partial)" : "Answer"}
+      className="mbs-4 text-17px leading-relaxed"
+    >
       <MessageResponse className={cn(isStreaming && "caret")}>{texts.join("")}</MessageResponse>
     </div>
   );

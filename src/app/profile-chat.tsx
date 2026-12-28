@@ -117,14 +117,15 @@ export function ProfileChat({ profile }: ProfileChatProps) {
 
   // The pressed button goes away or is disabled. Only a keyboard user needs the focus moved: on a
   // phone it would open the keyboard over the answer.
-  const askSuggested = (question: string) => {
-    const usesKeyboard = document.activeElement?.matches(":focus-visible");
-
-    ask(question);
-
-    if (usesKeyboard) {
+  const restoreKeyboardFocus = () => {
+    if (document.activeElement?.matches("button:focus-visible")) {
       inputRef.current?.focus();
     }
+  };
+
+  const askSuggested = (question: string) => {
+    restoreKeyboardFocus();
+    ask(question);
   };
 
   return (
@@ -170,6 +171,7 @@ export function ProfileChat({ profile }: ProfileChatProps) {
                 error={error}
                 cutOffId={cutOffId}
                 onRetry={() => {
+                  restoreKeyboardFocus();
                   regenerate().catch(console.error.bind(console, "Failed to retry the response"));
                 }}
               />

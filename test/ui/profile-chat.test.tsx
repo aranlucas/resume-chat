@@ -119,6 +119,37 @@ test("reasoning that used the whole token budget can be retried without duplicat
   expect(sentRoles(upstream.mock.calls[1])).toEqual(["user"]);
 });
 
+test.each(["keyboard", "tap"])(
+  "retry by %s preserves the draft and manages focus",
+  async (mode) => {
+    const retry = Promise.withResolvers<Response>();
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(stream([{ type: "finish", finishReason: "stop" }]))
+      .mockReturnValueOnce(retry.promise)
+      .mockRejectedValue(new Error("Unexpected chat request"));
+
+    render(<ProfileChat profile={profile} />);
+    ask("Which projects?");
+    const button = await screen.findByRole("button", { name: "Try again" });
+    const box = screen.getByRole("textbox", { name: "Your question" });
+    fireEvent.change(box, { target: { value: "A follow-up draft" } });
+    box.blur();
+
+    if (mode === "keyboard") {
+      button.focus();
+    }
+
+    fireEvent.click(button);
+
+    expect(screen.getByRole("button", { name: "Stop" })).toBeDefined();
+    expect(document.activeElement === box).toBe(mode === "keyboard");
+    expect(box).toHaveProperty("value", "A follow-up draft");
+
+    retry.resolve(answer("Recovered project."));
+    expect(await screen.findByText("Recovered project.")).toBeDefined();
+  },
+);
+
 test("an answer stopped at the length limit says it may be cut off", async () => {
   vi.spyOn(globalThis, "fetch")
     .mockResolvedValueOnce(answer("He led the grocery agent and", "length"))

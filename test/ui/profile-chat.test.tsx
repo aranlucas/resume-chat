@@ -188,15 +188,19 @@ test("stopping allows an immediate follow-up without late text from the first an
 
   render(<ProfileChat profile={profile} />);
   ask("First question?");
+  const download = await screen.findByRole("button", { name: "Download chat" });
+  expect(download).toHaveProperty("disabled", true);
   await write([
     { type: "start", messageId: "first" },
     { type: "text-start", id: "text" },
     { type: "text-delta", id: "text", delta: "Partial answer." },
   ]);
   expect(await screen.findByText("Partial answer.")).toBeDefined();
+  expect(download).toHaveProperty("disabled", true);
 
   fireEvent.click(screen.getByRole("button", { name: "Stop" }));
   expect(upstream.mock.calls[0][1]?.signal?.aborted).toBe(true);
+  expect(download).toHaveProperty("disabled", false);
   ask("Second question?");
   await write([
     { type: "text-delta", id: "text", delta: " Late text." },

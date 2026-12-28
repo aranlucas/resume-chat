@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { test } from "@e2e-dev/web";
 import { expect } from "e2e";
 import { z } from "zod";
@@ -5,14 +6,14 @@ import { z } from "zod";
 const History = z.object({ messages: z.array(z.object({ role: z.string() })) });
 
 // Fixed AI SDK wire events isolate UI journeys from paid or unavailable providers.
-function answer(text: string) {
+function answer(text: string, finishReason = "stop") {
   return (
     [
       { type: "start", messageId: `fixture-${text}` },
       { type: "text-start", id: "text" },
       { type: "text-delta", id: "text", delta: text },
       { type: "text-end", id: "text" },
-      { type: "finish" },
+      { type: "finish", finishReason },
     ]
       .map((event) => `data: ${JSON.stringify(event)}\n\n`)
       .join("") + "data: [DONE]\n\n"
@@ -62,6 +63,59 @@ test("question, follow-up and reset preserve the conversation boundary", async (
   await screen.getByRole("button", "Ask", { exact: true }).tap();
   await expect(screen.getByText("Synthetic answer 3.", { exact: true })).toBeVisible();
   expect(turns).toBe(3);
+});
+
+test("Download chat saves just the visible conversation as UTF-8 Markdown on a phone", async ({
+  app,
+  browser,
+  screen,
+}) => {
+  const replies = [
+    answer("Built **café** tools.\n\n![図](https://tracker.invalid/pixel)", "length"),
+    answer("東京 🗼"),
+    'data: {"type":"start","messageId":"private-id"}\n\n' +
+      'data: {"type":"reasoning-start","id":"r"}\n\n' +
+      'data: {"type":"reasoning-delta","id":"r","delta":"Hidden reasoning"}\n\n' +
+      'data: {"type":"reasoning-end","id":"r"}\n\n' +
+      'data: {"type":"finish"}\n\ndata: [DONE]\n\n',
+  ];
+
+  await browser.route("**/api/chat", async (route) => {
+    await route.fulfill({ headers, body: z.string().parse(replies.shift()) });
+  });
+  await browser.setViewport({ width: 320, height: 640 });
+  await app.open("/");
+  const download = screen.getByRole("button", "Download chat");
+  const box = screen.getByRole("textbox", "Your question");
+  const ask = screen.getByRole("button", "Ask", { exact: true });
+
+  await expect(download).toHaveCount(0);
+  await box.fill("¿Qué hizo?\nRésumé, please.");
+  await ask.tap();
+  await expect(screen.getByText("図")).toBeVisible();
+  await box.fill("Where? <img>");
+  await ask.tap();
+  await expect(screen.getByText("東京 🗼")).toBeVisible();
+  await box.fill("More?");
+  await ask.tap();
+  await expect(browser.locator('[role="log"]').getByRole("alert")).toContainText(
+    "No answer came through",
+  );
+  await box.fill("Unsent draft");
+  expect(await browser.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+    true,
+  );
+
+  await browser.setNetwork("offline");
+  const file = await browser.waitForDownload(() => download.tap());
+  expect(file.suggestedFilename).toBe("resume-chat.md");
+  expect(await readFile(file.absolutePath, "utf8")).toBe(
+    "# Resume Chat\n\n## Question\n\n¿Qué hizo?\nRésumé, please.\n\n" +
+      "## Answer (partial)\n\nBuilt café tools.\n\n図\n\n" +
+      "## Question\n\nWhere? \\<img>\n\n## Answer\n\n東京 🗼\n\n## Question\n\nMore?\n",
+  );
+  await screen.getByRole("button", "New conversation").tap();
+  await expect(download).toHaveCount(0);
 });
 
 test("an unavailable answer can be retried without duplicating the question", async ({

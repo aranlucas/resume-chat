@@ -131,7 +131,7 @@ ours() (
     }'
 )
 clean_up() {
-  local rows pid stamp now i sig stopped
+  local rows row pid stamp now i sig stopped
   CHECKED=
   case "$RUN" in /*/resume-chat.??????????) ;; *) return 1;; esac
   [ -n "$EVIDENCE" ] && [ "$RUN" = "$(cd "$RUN" && pwd -P)" ] &&
@@ -143,7 +143,10 @@ clean_up() {
     sig=TERM; [ "$i" -le 20 ] || sig=KILL
     if [ "$i" = 1 ] || [ "$i" = 21 ]; then
       set --
-      while read -r stopped pid stamp; do
+      # Keep trailing spaces in the process title for the exact identity check.
+      while IFS= read -r row; do
+        stopped=${row%% *}; row=${row#* }
+        pid=${row%% *}; stamp=${row#* }
         now=$(ps -ww -p "$pid" -o lstart=,command=) && [ "$now" = "$stamp" ] || return 1
         [ "$stopped" = 0 ] || sig=KILL
         set -- "$@" "$pid"

@@ -22,7 +22,7 @@ const loadMessageResponse = () =>
 
 const MessageResponse = dynamic(loadMessageResponse);
 
-type PartialReason = "length" | "interrupted";
+type PartialReason = "length" | "interrupted" | "stopped";
 
 const createChat = (
   onPartial: (messageId: string, reason: PartialReason) => void,
@@ -111,7 +111,7 @@ export function ProfileChat({ profile }: ProfileChatProps) {
     if (!last) {
       setPartialAnswers(new Map());
     } else if (last.role === "assistant") {
-      markPartial(last.id, "interrupted");
+      markPartial(last.id, "stopped");
     }
 
     setChat(createChat(markPartial, history));
@@ -442,6 +442,7 @@ function Transcript({ ref, messages, status, error, partialAnswers, onRetry }: T
   // A response can finish without visible text: an empty provider reply, reasoning
   // that used the whole token budget, or a stop before the first word.
   const isUnanswered = status === "ready" && !isAnswered;
+  const partialReason = status === "ready" && isAnswered ? partialAnswers.get(last.id) : undefined;
 
   return (
     <div ref={ref} className="flex flex-col pbs-4 pbe-8">
@@ -466,13 +467,17 @@ function Transcript({ ref, messages, status, error, partialAnswers, onRetry }: T
 
       {isUnanswered && <Recovery onRetry={onRetry}>No answer came through.</Recovery>}
 
+      {partialReason === "interrupted" && (
+        <Recovery onRetry={onRetry}>This answer may be incomplete.</Recovery>
+      )}
+
       {status === "ready" && messages.length >= CHAT_LIMITS.messages && (
         <p className="mbs-4 text-sm text-slate" role="status">
           {CONVERSATION_FULL}
         </p>
       )}
 
-      {status === "ready" && isAnswered && partialAnswers.get(last.id) === "length" && (
+      {partialReason === "length" && (
         <p className="mbs-4 text-sm text-slate" role="status">
           This answer reached the length limit and may be cut off. Ask a narrower follow-up for the
           rest.

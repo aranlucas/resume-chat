@@ -38,6 +38,13 @@ Preconditions: Doctor passed.
    visit / && ask 'LONG please' && shows 'He knows pangolin.' && shows 'reached the length limit'
    ```
 
+   The provider cuts an answer short. The page says so and offers a retry.
+
+   ```sh
+   visit / && ask 'CUT please' && shows 'He knows pangolin.' && shows 'This answer may be incomplete.' && press_button 'Try again'
+   equal 'model call' "$(last_call)" 'system,user with resume, retry true'
+   ```
+
 4. Stop a slow answer. The text so far stays, the model call ends, and the next question works.
 
    ```sh

@@ -173,6 +173,34 @@ test("an answer stopped at the length limit says it may be cut off", async () =>
   });
 });
 
+test.each([
+  {
+    cause: "the provider withheld the rest",
+    finish: [{ type: "finish", finishReason: "content-filter" }],
+  },
+  { cause: "the response ended early", finish: [] },
+])("an answer cut short because $cause says so and can be retried", async ({ finish }) => {
+  const upstream = vi
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(stream([...text("He led the grocery agent and"), ...finish]))
+    .mockResolvedValueOnce(answer("He led the grocery agent to launch."));
+
+  render(<ProfileChat profile={profile} />);
+  ask("What did Lucas build?");
+
+  const notice = await screen.findByRole("alert");
+  expect(notice.textContent).toMatch(/may be incomplete/);
+  expect(screen.getByText("He led the grocery agent and")).toBeDefined();
+
+  fireEvent.click(within(notice).getByRole("button", { name: "Try again" }));
+
+  expect(await screen.findByText("He led the grocery agent to launch.")).toBeDefined();
+  expect(await screen.findByRole("button", { name: "Ask" })).toBeDefined();
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.queryByText("He led the grocery agent and")).toBeNull();
+  expect(sentRoles(upstream.mock.calls[1])).toEqual(["user"]);
+});
+
 test("stopping allows an immediate follow-up without late text from the first answer", async () => {
   // Keep delivering bytes after abort to simulate a response already in flight.
   const first = new TransformStream<Uint8Array, Uint8Array>();
@@ -201,6 +229,8 @@ test("stopping allows an immediate follow-up without late text from the first an
   fireEvent.click(screen.getByRole("button", { name: "Stop" }));
   expect(upstream.mock.calls[0][1]?.signal?.aborted).toBe(true);
   expect(download).toHaveProperty("disabled", false);
+  // The visitor chose to stop, so the page does not report a problem.
+  expect(screen.queryByRole("alert")).toBeNull();
   ask("Second question?");
   await write([
     { type: "text-delta", id: "text", delta: " Late text." },

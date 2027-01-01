@@ -80,7 +80,7 @@ const sse = (delta: Delta, finish: string | null = null) =>
     choices: [{ index: 0, delta, finish_reason: finish }],
   })}\n\n`;
 
-/** The last question picks the answer: FAIL, EMPTY (until it is retried), LONG, SLOW, PICTURE, or a normal one. */
+/** The last question picks the answer: FAIL, EMPTY (until it is retried), LONG, CUT, SLOW, PICTURE, or a normal one. */
 async function* answer(question: string, isRetry: boolean, signal: AbortSignal) {
   if (question.includes("SLOW")) {
     for (let word = 1; word <= 600; word += 1) {
@@ -104,7 +104,12 @@ async function* answer(question: string, isRetry: boolean, signal: AbortSignal) 
     yield sse({ content: "See [GitHub](https://github.com/example)." });
   }
 
-  yield sse({}, question.includes("LONG") ? "length" : "stop");
+  if (question.includes("CUT")) {
+    yield sse({}, "content_filter");
+  } else {
+    yield sse({}, question.includes("LONG") ? "length" : "stop");
+  }
+
   yield "data: [DONE]\n\n";
 }
 
